@@ -32,8 +32,10 @@ This is the common request: "make me a site at `<name>.mathews.one`".
 - Plain static files, served exactly as committed: HTML, CSS, JavaScript, images, fonts.
   There is no build step. If you use a framework, commit its built output, not its source.
 - At most 300 files and 30 MB in total. No symbolic links.
-- `sites/<name>/photos/index.html` is served at `/photos/`. A missing page gets a shared
-  "nothing here" page; a guest site cannot have its own 404 page.
+- `sites/<name>/photos/index.html` is served at `/photos/`. A missing page shows the
+  site's own `sites/<name>/404.html` if there is one, otherwise the owner's 404 page.
+  In a `404.html`, link files from the root (`/style.css`, not `style.css`), because it
+  is shown at whatever address was not found.
 - Use relative links (`style.css`, `photos/a.jpg`), so the folder works wherever it is opened.
 - Do not include secrets, private information about anyone, trackers, or anything that
   pretends to be another person or organization. The owner reviews everything before it is published.

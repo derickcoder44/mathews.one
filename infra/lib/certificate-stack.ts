@@ -5,6 +5,8 @@ import { Construct } from 'constructs';
 
 interface Props extends cdk.StackProps {
   domainName: string;
+  /** Further names the same certificate should cover. */
+  alsoFor?: string[];
   zoneName: string;
   hostedZoneId: string;
 }
@@ -24,6 +26,7 @@ export class CertificateStack extends cdk.Stack {
     });
     this.certificate = new acm.Certificate(this, 'Certificate', {
       domainName: props.domainName,
+      subjectAlternativeNames: props.alsoFor,
       validation: acm.CertificateValidation.fromDns(zone),
     });
   }

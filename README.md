@@ -30,6 +30,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and
 - `MathewsOneCert` (us-east-1): the TLS certificate. CloudFront only takes certificates from that region.
 - `MathewsOneSite` (us-west-2): a private S3 bucket behind CloudFront, the DNS records, and the upload of `sites/derick/dist/`. The pipeline deploys both of these.
 - `MathewsOneCert-guests` and `MathewsOneSite-guests`: one wildcard certificate and one bucket and CloudFront distribution for every guest site (see below). The pipeline deploys these too.
+- `MathewsOneCert-apex` and `MathewsOneSite-apex`: `mathews.one` and `www.mathews.one` redirect to `derick.mathews.one`. The pipeline deploys these too.
 - `MathewsOneGithubDeploy`: the role GitHub Actions assumes, and the policy that limits what a deployment may touch. Deployed by hand.
 
 There are no AWS keys in GitHub. The workflow gets a short-lived OIDC token from GitHub, and the role only accepts tokens issued for this repository's `main` branch. The role can only assume the CDK deploy and file-publishing roles, and is limited in four further ways:
@@ -50,7 +51,7 @@ After deploying, the workflow runs `tools/smoke.sh` against the live site: every
 Every folder in `sites/` is served at `<folder>.mathews.one`: `sites/yourname/` is `https://yourname.mathews.one`. Adding a site is adding a folder in a pull request; [`sites/README.md`](sites/README.md) walks a newcomer through it in the browser. The pull-request check refuses a new folder whose address is already answering with something else, whatever is hosting it (`tools/taken.sh` asks the live address).
 
 - One distribution answers for `*.mathews.one` and a small CloudFront function picks the folder from the address, so a new site needs no new AWS resources and no change to the pipeline's permissions.
-- Names with their own DNS records (`derick`, anything set up separately) are untouched, because a specific record wins over the wildcard. Any other name under `mathews.one` that nobody has claimed shows a plain "nothing here" page.
+- Names with their own DNS records (`derick`, anything set up separately) are untouched, because a specific record wins over the wildcard. A missing page on a guest site shows that site's own `404.html` if it has one and my 404 page otherwise; so does any name under `mathews.one` that nobody has claimed.
 - Pull requests run the `Check` workflow, which has no AWS access or secrets. It validates each folder (name, `index.html`, size), builds everything, and flags changes outside a guest folder. Nothing is published until the pull request is merged.
 
 ### One-time setup, with admin credentials

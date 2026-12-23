@@ -94,7 +94,7 @@ jobs:
           HOSTED_ZONE_ID: ${{ secrets.HOSTED_ZONE_ID }}
         # The main site, then the guest sites in sites/. Never MathewsOneGithubDeploy:
         # that one sets this pipeline's own permissions and is deployed by hand.
-        run: npx cdk deploy MathewsOneCert MathewsOneSite MathewsOneCert-guests MathewsOneSite-guests --require-approval never
+        run: npx cdk deploy MathewsOneCert MathewsOneSite MathewsOneCert-guests MathewsOneSite-guests MathewsOneCert-apex MathewsOneSite-apex --require-approval never
 
       # Is what is live exactly what was built, and does the site behave? If not,
       # the jobs below put the previous version back.

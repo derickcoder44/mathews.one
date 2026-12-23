@@ -34,6 +34,8 @@ description empty.
 
 To make it look nicer, repeat steps 1 to 5 with
 [`_template/style.css`](_template/style.css), naming the file `yourname/style.css`.
+To have your own "page not found" page, add a file named `yourname/404.html`; link
+its files with a leading slash (`/style.css`). Without one, a missing page shows Derick's.
 To add a photo, open your folder, choose **Add file → Upload files**, and refer to it
 from the page the way the starter page shows.
 

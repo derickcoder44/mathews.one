@@ -132,6 +132,9 @@ export class GithubDeployStack extends cdk.Stack {
                 `_*.${props.domainName}`, // its certificate's validation record
                 `\\052.${props.zoneName}`, // the guest sites' wildcard, *.zone, as Route 53 writes it
                 `_${'?'.repeat(32)}.${props.zoneName}`, // the wildcard certificate's validation record
+                props.zoneName, // the bare domain and www, which redirect to the main site
+                `www.${props.zoneName}`,
+                `_${'?'.repeat(32)}.www.${props.zoneName}`,
               ],
             },
             'ForAllValues:StringEquals': { 'route53:ChangeResourceRecordSetsRecordTypes': ['A', 'AAAA', 'CNAME'] },

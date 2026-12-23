@@ -3,6 +3,7 @@ import * as cdk from 'aws-cdk-lib';
 import { IConstruct } from 'constructs';
 import { CertificateStack } from '../lib/certificate-stack';
 import { BOUNDARY_NAME, GithubDeployStack } from '../lib/github-deploy-stack';
+import { RedirectStack } from '../lib/redirect-stack';
 import { GuestSitesStack } from '../lib/guest-sites-stack';
 import { SiteStack } from '../lib/site-stack';
 import { listGuestSites } from '../lib/sites';
@@ -84,7 +85,27 @@ const guestSites = new GuestSitesStack(app, 'MathewsOneSite-guests', {
   hostedZoneId,
   certificate: guestCert.certificate,
 });
-const pipelineStacks: cdk.Stack[] = [certStack, siteStack, guestCert, guestSites];
+// The bare domain and www have nothing of their own, so they go to the main site.
+const apexCert = new CertificateStack(app, 'MathewsOneCert-apex', {
+  env: virginia,
+  permissionsBoundary: boundary,
+  crossRegionReferences: true,
+  domainName: zoneName,
+  alsoFor: [`www.${zoneName}`],
+  zoneName,
+  hostedZoneId,
+});
+const apexRedirect = new RedirectStack(app, 'MathewsOneSite-apex', {
+  env: oregon,
+  permissionsBoundary: boundary,
+  crossRegionReferences: true,
+  fromNames: [zoneName, `www.${zoneName}`],
+  toName: domainName,
+  zoneName,
+  hostedZoneId,
+  certificate: apexCert.certificate,
+});
+const pipelineStacks: cdk.Stack[] = [certStack, siteStack, guestCert, guestSites, apexCert, apexRedirect];
 for (const stack of pipelineStacks) cdk.Aspects.of(stack).add(new BoundEveryRole());
 
 app.synth();
