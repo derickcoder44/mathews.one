@@ -21,9 +21,9 @@
       <a class="nav__mark" href="#top" aria-label="Derick Mathews, home">Hi! I&rsquo;m Derick!</a>
       <nav class="nav__links" aria-label="Sections">
         <a href="#sorter">Sorter</a>
-        <a href="#sarv">VTOL</a>
         <a href="#birdseye">Crops</a>
         <a href="#turtles">Turtles</a>
+        <a href="#sarv">VTOL</a>
         <a href="#swarm">Swarm</a>
         <a href="#rocket">Rocket</a>
         <a href="#hardware">Hardware</a>
@@ -69,6 +69,58 @@
         </div>
       </section>
 
+      <!-- HARE Lab: BirdsEye crop monitoring -->
+      <section class="feature feature--flip" id="birdseye">
+        <div class="panel panel--media">
+          <canvas id="birdseye-canvas" aria-label="3D illustration of a scout tagging sick plants and a drone imaging each tagged plant from several angles"></canvas>
+          <dl class="hud hud--tl" id="birdseye-hud">
+            <div><dt>Phase</dt><dd data-k="phase">–</dd></div>
+            <div><dt>Clicks</dt><dd data-k="clicks">0</dd></div>
+            <div><dt>Labelled</dt><dd data-k="labels">–</dd></div>
+            <div><dt>Reconstructed</dt><dd data-k="model">–</dd></div>
+          </dl>
+          <p class="tag-note">Illustration</p>
+        </div>
+        <div class="feature__text">
+          <p class="meta"><a class="pill" href="https://hare.engineering.ucsc.edu" target="_blank" rel="noopener">UCSC HARE Lab ↗</a><span class="meta__note">Farm Robotics Challenge, 2026</span></p>
+          <h2>BirdsEye</h2>
+          <p>
+            A scout clicks a handheld RTK unit at each sick plant, a drone surveys the field, and every click
+            becomes a label on its imagery, located in 3-D from several camera angles. The same overlapping views rebuild the field as a 3-D model.
+          </p>
+          <p class="fine">
+            My work: the flight planner and the payload's ROS 2 pipeline, which time-syncs the cameras and
+            spectrometer on a Raspberry Pi 5.
+          </p>
+          <figure class="bands">
+            <canvas id="birdseye-bands" width="420" height="104" aria-label="A patch of crop in colour and in a filtered mono band, and the reflectance spectrum of a healthy and a stressed plant"></canvas>
+            <figcaption><span>Colour</span><span>Filtered mono</span><span>Spectrum: healthy vs stressed</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- Teeny Tiny Neon Turtles -->
+      <section class="feature" id="turtles">
+        <div class="panel panel--media panel--night">
+          <canvas id="turtles-canvas" aria-label="3D illustration of a drone with an ultraviolet lamp lighting up tagged turtle hatchlings on a beach at night"></canvas>
+          <dl class="hud hud--tl" id="turtles-hud">
+            <div><dt>Lamp</dt><dd data-k="lamp">–</dd></div>
+            <div><dt>Tags lit</dt><dd data-k="lit">0</dd></div>
+            <div><dt>Tracked</dt><dd data-k="tracked">–</dd></div>
+          </dl>
+          <p class="tag-note">Illustration</p>
+        </div>
+        <div class="feature__text">
+          <p class="meta"><a class="pill" href="https://costa.eeb.ucsc.edu" target="_blank" rel="noopener">UCSC Costa Lab ↗</a><span class="meta__note">2026</span></p>
+          <h2>Teeny Tiny Neon Turtles</h2>
+          <p>
+            We put UV-reflective tags on sea turtle hatchlings, then fly a drone over the beach at night
+            with a large ultraviolet light. Hundreds of tags light up at once, and we track each one to
+            understand how hatchlings behave on their way to the water.
+          </p>
+        </div>
+      </section>
+
       <!-- HARE Lab: search-and-rescue VTOL -->
       <section class="feature feature--flip" id="sarv">
         <div class="panel panel--media">
@@ -99,58 +151,6 @@
             together. I fused the two through a homography into a four-channel detector, so someone hidden
             from the colour camera under a tree still shows up warm. The inset is that fused frame, with the
             detector's box.
-          </p>
-        </div>
-      </section>
-
-      <!-- HARE Lab: BirdsEye crop monitoring -->
-      <section class="feature" id="birdseye">
-        <div class="panel panel--media">
-          <canvas id="birdseye-canvas" aria-label="3D illustration of a scout tagging sick plants and a drone imaging each tagged plant from several angles"></canvas>
-          <dl class="hud hud--tl" id="birdseye-hud">
-            <div><dt>Phase</dt><dd data-k="phase">–</dd></div>
-            <div><dt>Clicks</dt><dd data-k="clicks">0</dd></div>
-            <div><dt>Labelled</dt><dd data-k="labels">–</dd></div>
-            <div><dt>Reconstructed</dt><dd data-k="model">–</dd></div>
-          </dl>
-          <p class="tag-note">Illustration</p>
-        </div>
-        <div class="feature__text">
-          <p class="meta"><a class="pill" href="https://hare.engineering.ucsc.edu" target="_blank" rel="noopener">UCSC HARE Lab ↗</a><span class="meta__note">Farm Robotics Challenge, 2026</span></p>
-          <h2>BirdsEye</h2>
-          <p>
-            A scout clicks a handheld RTK unit at each sick plant, a drone surveys the field, and every click
-            becomes a label on its imagery, located in 3-D from several camera angles. The same overlapping views rebuild the field as a 3-D model.
-          </p>
-          <p class="fine">
-            My work: the flight planner and the payload's ROS 2 pipeline, which time-syncs the cameras and
-            spectrometer on a Raspberry Pi 5.
-          </p>
-          <figure class="bands">
-            <canvas id="birdseye-bands" width="420" height="104" aria-label="A patch of crop in colour and in a filtered mono band, and the reflectance spectrum of a healthy and a stressed plant"></canvas>
-            <figcaption><span>Colour</span><span>Filtered mono</span><span>Spectrum: healthy vs stressed</span></figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <!-- Teeny Tiny Neon Turtles -->
-      <section class="feature feature--flip" id="turtles">
-        <div class="panel panel--media panel--night">
-          <canvas id="turtles-canvas" aria-label="3D illustration of a drone with an ultraviolet lamp lighting up tagged turtle hatchlings on a beach at night"></canvas>
-          <dl class="hud hud--tl" id="turtles-hud">
-            <div><dt>Lamp</dt><dd data-k="lamp">–</dd></div>
-            <div><dt>Tags lit</dt><dd data-k="lit">0</dd></div>
-            <div><dt>Tracked</dt><dd data-k="tracked">–</dd></div>
-          </dl>
-          <p class="tag-note">Illustration</p>
-        </div>
-        <div class="feature__text">
-          <p class="meta"><a class="pill" href="https://costa.eeb.ucsc.edu" target="_blank" rel="noopener">UCSC Costa Lab ↗</a><span class="meta__note">2026</span></p>
-          <h2>Teeny Tiny Neon Turtles</h2>
-          <p>
-            We put UV-reflective tags on sea turtle hatchlings, then fly a drone over the beach at night
-            with a large ultraviolet light. Hundreds of tags light up at once, and we track each one to
-            understand how hatchlings behave on their way to the water.
           </p>
         </div>
       </section>
