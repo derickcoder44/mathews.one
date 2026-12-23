@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Derick Mathews</title>
+    <meta name="description" content="Derick Mathews works on robot learning, simulation and flight software at Amazon Robotics, and builds the hardware around them." />
+    <meta name="theme-color" content="#f6f5f2" />
+    <script>
+      // Set the theme before first paint so the page never flashes the wrong one.
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('theme'); } catch (e) {}
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="nav">
+      <a class="nav__mark" href="#top" aria-label="Derick Mathews, home">Hi! I&rsquo;m Derick!</a>
+      <nav class="nav__links" aria-label="Sections">
+        <a href="#sorter">Sorter</a>
+        <a href="#sarv">VTOL</a>
+        <a href="#birdseye">Crops</a>
+        <a href="#turtles">Turtles</a>
+        <a href="#swarm">Swarm</a>
+        <a href="#rocket">Rocket</a>
+        <a href="#hardware">Hardware</a>
+        <a href="#flight">Flight</a>
+        <a href="#about">About</a>
+      </nav>
+      <button class="nav__cta" id="theme-toggle" type="button" aria-label="Switch colour theme">Dark</button>
+    </header>
+
+    <main id="top">
+      <!-- Hero: type only -->
+      <section class="hero">
+        <p class="eyebrow"><span class="dot"></span>Software engineer, Amazon Robotics</p>
+        <h1>Derick Mathews</h1>
+        <p class="lede">I love building stuff in the physical world.</p>
+      </section>
+
+      <!-- Amazon Robotics: Universal Item Sorter -->
+      <section class="showcase showcase--lead" id="sorter">
+        <div class="panel panel--wide">
+          <canvas id="uis-canvas" aria-label="3D illustration of shuttles dropping assorted items into walls of totes"></canvas>
+          <dl class="hud hud--tl" id="uis-hud">
+            <div><dt>Sorted</dt><dd data-k="sorted">0</dd></div>
+            <div><dt>Destination</dt><dd data-k="dest">–</dd></div>
+            <div><dt>Scanned</dt><dd data-k="scanned">0</dd></div>
+          </dl>
+          <p class="tag-note">Illustration</p>
+        </div>
+        <div class="showcase__text">
+          <p class="meta"><span class="pill">Amazon Robotics</span><span class="meta__note">2026 – now</span></p>
+          <h2>Universal Item Sorter</h2>
+          <p>
+            I am a software engineer at Amazon Robotics on the sortation team, working on the cloud software
+            for our Universal Item Sorter and other machines. A UIS scans a stream of single items and drops
+            each one into the right tote. One of the things I am working on is a model that predicts when a
+            tote is about to overfill.
+          </p>
+          <dl class="stats">
+            <div><dd>1,400+</dd><dt>machines</dt></div>
+            <div><dd>70+</dd><dt>sites</dt></div>
+            <div><dd>25M+</dd><dt>items a day</dt></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- HARE Lab: search-and-rescue VTOL -->
+      <section class="feature feature--flip" id="sarv">
+        <div class="panel panel--media">
+          <canvas id="sarv-canvas" aria-label="3D illustration of a VTOL aircraft taking off, searching wooded terrain and finding a person with its infrared camera"></canvas>
+          <dl class="hud hud--tl" id="sarv-hud">
+            <div><dt>Mode</dt><dd data-k="mode">–</dd></div>
+            <div><dt>Altitude</dt><dd data-k="alt">–</dd></div>
+            <div><dt>Infrared</dt><dd data-k="ir">–</dd></div>
+          </dl>
+          <figure class="inset">
+            <canvas id="sarv-thermal" width="260" height="196" aria-label="The fused colour and thermal image the detector sees"></canvas>
+            <figcaption>Fused RGB + thermal</figcaption>
+          </figure>
+          <p class="tag-note">Illustration</p>
+        </div>
+        <div class="feature__text">
+          <p class="meta"><a class="pill" href="https://hare.engineering.ucsc.edu" target="_blank" rel="noopener">UCSC HARE Lab ↗</a><span class="meta__note">2024 – 26</span></p>
+          <h2>Search-and-rescue VTOL</h2>
+          <p>
+            SARV lifts off vertically without a skilled pilot on site, transitions to wing-borne flight,
+            sweeps an area, and drops back into a hover over anyone it finds, with the humanitarian non-profit SmartAID as its
+            end user. As controls and
+            software lead I developed the hover-to-forward-flight control on PX4 and ROS 2 and the onboard
+            vision.
+          </p>
+          <p class="fine">
+            The payload pairs a 12 MP RGB camera with a FLIR long-wave infrared camera, timestamped
+            together. I fused the two through a homography into a four-channel detector, so someone hidden
+            from the colour camera under a tree still shows up warm. The inset is that fused frame, with the
+            detector's box.
+          </p>
+        </div>
+      </section>
+
+      <!-- HARE Lab: BirdsEye crop monitoring -->
+      <section class="feature" id="birdseye">
+        <div class="panel panel--media">
+          <canvas id="birdseye-canvas" aria-label="3D illustration of a scout tagging sick plants and a drone imaging each tagged plant from several angles"></canvas>
+          <dl class="hud hud--tl" id="birdseye-hud">
+            <div><dt>Phase</dt><dd data-k="phase">–</dd></div>
+            <div><dt>Clicks</dt><dd data-k="clicks">0</dd></div>
+            <div><dt>Labelled</dt><dd data-k="labels">–</dd></div>
+            <div><dt>Reconstructed</dt><dd data-k="model">–</dd></div>
+          </dl>
+          <p class="tag-note">Illustration</p>
+        </div>
+        <div class="feature__text">
+          <p class="meta"><a class="pill" href="https://hare.engineering.ucsc.edu" target="_blank" rel="noopener">UCSC HARE Lab ↗</a><span class="meta__note">Farm Robotics Challenge, 2026</span></p>
+          <h2>BirdsEye</h2>
+          <p>
+            A scout clicks a handheld RTK unit at each sick plant, a drone surveys the field, and every click
+            becomes a label on its imagery, located in 3-D from several camera angles. The same overlapping views rebuild the field as a 3-D model.
+          </p>
+          <p class="fine">
+            My work: the flight planner and the payload's ROS 2 pipeline, which time-syncs the cameras and
+            spectrometer on a Raspberry Pi 5.
+          </p>
+          <figure class="bands">
+            <canvas id="birdseye-bands" width="420" height="104" aria-label="A patch of crop in colour and in a filtered mono band, and the reflectance spectrum of a healthy and a stressed plant"></canvas>
+            <figcaption><span>Colour</span><span>Filtered mono</span><span>Spectrum: healthy vs stressed</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- Teeny Tiny Neon Turtles -->
+      <section class="feature feature--flip" id="turtles">
+        <div class="panel panel--media panel--night">
+          <canvas id="turtles-canvas" aria-label="3D illustration of a drone with an ultraviolet lamp lighting up tagged turtle hatchlings on a beach at night"></canvas>
+          <dl class="hud hud--tl" id="turtles-hud">
+            <div><dt>Lamp</dt><dd data-k="lamp">–</dd></div>
+            <div><dt>Tags lit</dt><dd data-k="lit">0</dd></div>
+            <div><dt>Tracked</dt><dd data-k="tracked">–</dd></div>
+          </dl>
+          <p class="tag-note">Illustration</p>
+        </div>
+        <div class="feature__text">
+          <p class="meta"><a class="pill" href="https://costa.eeb.ucsc.edu" target="_blank" rel="noopener">UCSC Costa Lab ↗</a><span class="meta__note">2026</span></p>
+          <h2>Teeny Tiny Neon Turtles</h2>
+          <p>
+            We put UV-reflective tags on sea turtle hatchlings, then fly a drone over the beach at night
+            with a large ultraviolet light. Hundreds of tags light up at once, and we track each one to
+            understand how hatchlings behave on their way to the water.
+          </p>
+        </div>
+      </section>
+
+      <!-- Scripps: swarm localization -->
+      <section class="feature" id="swarm">
+        <div class="panel panel--media">
+          <canvas id="swarm-canvas" aria-label="3D illustration of underwater vehicles drifting in a current and being located by surface floats"></canvas>
+          <dl class="hud hud--tl" id="swarm-hud">
+            <div><dt>Vehicles + floats</dt><dd data-k="nodes">–</dd></div>
+            <div><dt>Mean error</dt><dd data-k="err">–</dd></div>
+            <div><dt>Pings</dt><dd data-k="pings">0</dd></div>
+          </dl>
+          <p class="glass glass--hint" id="swarm-hint">Click to scatter the estimates</p>
+          <p class="tag-note">Illustration</p>
+        </div>
+        <div class="feature__text">
+          <p class="meta"><a class="pill" href="https://jaffeweb.ucsd.edu" target="_blank" rel="noopener">Jaffe Lab, Scripps Institution of Oceanography, UC San Diego ↗</a><span class="meta__note">2023 – 24</span></p>
+          <h2>Locating a swarm by sound</h2>
+          <p>
+            VOLT, the Vehicle for Observing Lagrangian Transport, is a swarm of small vehicles that hold a
+            depth and let subsurface currents carry them, so where they go is a map of the water. GPS does
+            not reach them, so I built the localization: surface floats that know their GPS position find
+            each vehicle with acoustic pings.
+          </p>
+          <p class="fine">
+            The algorithm is a hybrid of time-difference-of-arrival and two-way ranging, validated in a swarm
+            simulator with ray-traced acoustics. Here the streaks are the current and the swell above it, each ping from a
+            float gives every vehicle a range, and the teal trails are the tracks that come out.
+          </p>
+        </div>
+      </section>
+
+      <!-- Rocket Team: airbrakes -->
+      <section class="feature feature--flip" id="rocket">
+        <div class="panel panel--media">
+          <canvas id="airbrake-canvas" aria-label="3D illustration of a rocket opening airbrakes to reach a target apogee"></canvas>
+          <dl class="hud hud--tl" id="airbrake-hud">
+            <div><dt>Phase</dt><dd data-k="phase">–</dd></div>
+            <div><dt>Speed</dt><dd data-k="speed">–</dd></div>
+            <div><dt>Altitude</dt><dd data-k="alt">–</dd></div>
+            <div><dt>Predicted apogee</dt><dd data-k="pred">–</dd></div>
+            <div><dt>Brakes</dt><dd data-k="brake">0%</dd></div>
+          </dl>
+          <dl class="hud hud--bl">
+            <div><dt>Target</dt><dd>4,200 ft</dd></div>
+          </dl>
+          <p class="tag-note">Illustration</p>
+        </div>
+        <div class="feature__text">
+          <p class="meta"><span class="pill">UCSC Rocket Team</span><span class="meta__note">2022 – 24</span></p>
+          <h2>Braking to an exact apogee</h2>
+          <p>
+            As technical lead for NASA Student Launch I owned the airbrakes: fins that open after motor
+            burnout and add just enough drag to top out at a chosen altitude. IMUs, barometers and GPS feed a
+            Kalman filter that estimates the rocket's state and predicts its apogee, and a PID loop sets
+            the fins.
+          </p>
+          <p class="fine">
+            I sized the brakes with a drag simulation and tested the flight software against a
+            hardware-in-the-loop Simulink model. The replay uses our sizing numbers for the 2024 rocket,
+            Celsius I: burnout at 1,430 ft and 518 ft/s, aiming for 4,200 ft. The orange ring is the target
+            and the inner ring is the predicted apogee.
+          </p>
+        </div>
+      </section>
+
+      <!-- AmadorUAVs: Boreas -->
+      <section class="feature" id="boreas">
+        <div class="panel panel--media">
+          <canvas id="boreas-canvas" aria-label="3D model of the Boreas drone, built from its CAD dimensions"></canvas>
+          <dl class="hud hud--tl" id="boreas-hud">
+            <div><dt>Span</dt><dd data-k="span">–</dd></div>
+            <div><dt>Height</dt><dd data-k="height">–</dd></div>
+            <div><dt>Layout</dt><dd data-k="layout">–</dd></div>
+          </dl>
+          <p class="tag-note">Modelled from CAD</p>
+        </div>
+        <div class="feature__text">
+          <p class="meta"><span class="pill">AmadorUAVs</span><span class="meta__note">2018 – 22</span></p>
+          <h2>Boreas</h2>
+          <p>
+            The competition drone of the high-school team I founded. Boreas took second place at the
+            collegiate AUVSI SUAS competition in 2022.
+          </p>
+          <p class="fine">
+            I built its YOLOv5 detector, which finds one-square-foot targets from 400 ft, and an
+            antenna-tracking WiFi link that sends imagery to the ground from more than 10 km, which I
+            presented at the PX4 Developer Summit.
+          </p>
+          <p class="links">
+            <a href="https://www.youtube.com/watch?v=vS9yKIPQh6I" target="_blank" rel="noopener">Flight readiness review</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- Hardware -->
+      <section class="showcase" id="hardware">
+        <p class="eyebrow"><span class="dot"></span>Hardware</p>
+        <div class="panel panel--wide panel--boards">
+          <canvas id="board-canvas" aria-label="Interactive 3D model of a circuit board"></canvas>
+          <div class="glass switcher" role="group" aria-label="Choose a board">
+            <button type="button" id="board-prev" aria-label="Previous board">‹</button>
+            <div class="switcher__label">
+              <strong id="board-name">BreadCrumb RTK</strong>
+              <span>Boards</span>
+            </div>
+            <button type="button" id="board-next" aria-label="Next board">›</button>
+          </div>
+          <dl class="hud hud--bl" id="board-hud">
+            <div><dt>Size</dt><dd data-k="size">–</dd></div>
+            <div><dt>Model</dt><dd data-k="idx">1 / 2</dd></div>
+          </dl>
+          <p class="glass glass--hint">Drag to rotate</p>
+        </div>
+        <div class="showcase__text showcase__text--boards">
+          <p class="meta"><span class="pill" id="board-tag">GNSS</span></p>
+          <h2 id="board-title">BreadCrumb RTK</h2>
+          <p id="board-desc"></p>
+          <p class="links" id="board-links"></p>
+        </div>
+      </section>
+
+      <!-- HARE Lab: flight -->
+      <section class="feature" id="flight">
+        <div class="panel panel--media">
+          <canvas id="flight-canvas" aria-label="3D replay of a simulated waypoint flight"></canvas>
+          <dl class="hud hud--tl" id="flight-hud">
+            <div><dt>T+</dt><dd data-k="t">0.0 s</dd></div>
+            <div><dt>Alt</dt><dd data-k="alt">0.0 m</dd></div>
+            <div><dt>Speed</dt><dd data-k="spd">0.0 m/s</dd></div>
+          </dl>
+          <div class="transport">
+            <button class="glass glass--btn" id="flight-play" type="button" aria-label="Pause replay">
+              <span data-icon></span><span data-label>Pause</span>
+            </button>
+            <input class="scrub" id="flight-scrub" type="range" min="0" max="1000" value="0" aria-label="Replay position" />
+          </div>
+        </div>
+        <div class="feature__text">
+          <p class="meta"><a class="pill" href="https://hare.engineering.ucsc.edu" target="_blank" rel="noopener">UCSC HARE Lab ↗</a><span class="meta__note">2024 – 26</span></p>
+          <h2>Flight testing in CI</h2>
+          <p>
+            Every change to the lab's flight code gets flown before it reaches hardware. I built the pipeline
+            that boots PX4 in simulation, runs the ROS 2 offboard code against it and hands back the flight.
+            This is a real run from it: a waypoint mission flown inside GitHub Actions.
+          </p>
+          <p class="links">
+            <a href="https://github.com/harelab-ucsc/px4-preflight-runner" target="_blank" rel="noopener">Runner</a>
+            <a href="https://github.com/harelab-ucsc/px4-preflight-demo" target="_blank" rel="noopener">Demo repo</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- Earlier work -->
+      <section class="earlier" id="earlier">
+        <p class="eyebrow"><span class="dot"></span>Also</p>
+        <ol class="rows">
+          <li>
+            <span class="rows__when">2025</span>
+            <div>
+              <h3>Amazon Lab126</h3>
+              <p>
+                A BERT-based anomaly detector for device logs, served over MCP to an LLM root-cause agent, and
+                a reinforcement-learning interpretability framework in Isaac Lab that compares full-body
+                policies across physics engines.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="rows__when">2018 – 22</span>
+            <div>
+              <h3>AmadorUAVs</h3>
+              <p>
+                Founded the high-school team and served as an officer. We took second place at the collegiate
+                AUVSI SUAS competition in 2022. I built a YOLOv5 detector that finds one-square-foot targets from 400 ft, and an
+                antenna-tracking WiFi link that sends imagery to the ground from more than 10 km, which I
+                presented at the PX4 Developer Summit.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- About -->
+      <section class="about" id="about">
+        <p class="eyebrow"><span class="dot"></span>About</p>
+        <ul class="about__list">
+          <li>Software engineer at Amazon Robotics, Seattle</li>
+          <li>Computer science, UC Santa Cruz, class of 2026</li>
+          <li>Part 107 drone pilot</li>
+          <li>Level 1 high-power rocketry certified</li>
+          <li>Spoke at the <a href="https://youtu.be/aEMxUA4qWmM" target="_blank" rel="noopener">PX4 Developer Summit 2021</a></li>
+        </ul>
+        <p class="links links--center">
+          <a class="links__button" href="/Derick_Mathews_Resume.pdf" target="_blank" rel="noopener">Résumé</a>
+          <a href="https://github.com/derickcoder44" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://www.linkedin.com/in/derickmathews" target="_blank" rel="noopener">LinkedIn</a>
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>© <span id="year"></span> Derick Mathews</span>
+      <span>Rendered live in your browser.</span>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
