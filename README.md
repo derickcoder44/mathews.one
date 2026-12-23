@@ -30,10 +30,6 @@ The workflow reads two repository secrets, `AWS_DEPLOY_ROLE_ARN` and `HOSTED_ZON
 
 After deploying, the workflow runs `tools/smoke.sh` against the live site: every built file must be served byte for byte, and the 404 page, the https redirect, the security headers and the guest sites must behave. If that check fails, the workflow rebuilds the commit that was live before the push and deploys it again.
 
-### Need a PX4 Flight Review server with more space?
-
-I host one at [flight-review.derick.mathews.one](https://flight-review.derick.mathews.one) for uploading and plotting PX4 flight logs.
-
 ## Guest sites
 
 Every folder in `sites/` is served at `<folder>.mathews.one`: `sites/yourname/` is `https://yourname.mathews.one`. Adding a site is adding a folder in a pull request; [`sites/README.md`](sites/README.md) walks a newcomer through it in the browser.
