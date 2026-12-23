@@ -1,0 +1,76 @@
+name: Check
+
+# Runs on every pull request, including ones from forks. It has no AWS access
+# and no secrets: it only reads the proposed files and tries to build them.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # A guest-site request should only touch one folder under sites/. Anything
+      # else is fine for the owner, and worth a careful look from anyone else.
+      - name: What does this change touch?
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only "$BASE...$HEAD" > changed.txt
+          outside=$(grep -v -E '^sites/[a-z0-9][a-z0-9-]*/' changed.txt || true)
+          folders=$(grep -E '^sites/[a-z0-9][a-z0-9-]*/' changed.txt | cut -d/ -f2 | sort -u | tr '\n' ' ')
+          {
+            echo "### What this change touches"
+            if [ -n "$folders" ]; then echo "Guest site folders: \`$folders\`"; fi
+            if [ -n "$outside" ]; then
+              echo
+              echo "**Files outside a guest site folder** (review these closely):"
+              echo '```'
+              echo "$outside"
+              echo '```'
+            else
+              echo
+              echo "Nothing outside the guest site folders."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$outside" ]; then
+            echo "::warning title=Touches more than a guest site::$(echo "$outside" | wc -l | tr -d ' ') file(s) outside sites/<name>/ are changed. See the run summary."
+          fi
+          if [ "$(echo $folders | wc -w)" -gt 1 ]; then
+            echo "::warning title=More than one site::This change touches several guest sites: $folders"
+          fi
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Build the main site
+        run: |
+          npm ci
+          npm run build
+
+      # Synthesizing checks every folder in sites/ (name, index.html, size) and
+      # that the whole deployment still fits together. The ids are placeholders:
+      # nothing here talks to AWS.
+      - name: Check the guest sites and the deployment
+        working-directory: infra
+        env:
+          HOSTED_ZONE_ID: Z0000000000000000000
+          CDK_DEFAULT_ACCOUNT: "111111111111"
+        run: |
+          npm ci --ignore-scripts
+          npx tsc
+          npx cdk synth --quiet

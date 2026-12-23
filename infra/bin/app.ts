@@ -3,7 +3,9 @@ import * as cdk from 'aws-cdk-lib';
 import { IConstruct } from 'constructs';
 import { CertificateStack } from '../lib/certificate-stack';
 import { BOUNDARY_NAME, GithubDeployStack } from '../lib/github-deploy-stack';
+import { GuestSitesStack } from '../lib/guest-sites-stack';
 import { SiteStack } from '../lib/site-stack';
+import { listGuestSites } from '../lib/sites';
 
 const app = new cdk.App();
 
@@ -26,6 +28,7 @@ new GithubDeployStack(app, 'MathewsOneGithubDeploy', {
   env: virginia,
   githubRepo,
   domainName,
+  zoneName,
   githubSubjectPrefix: app.node.tryGetContext('githubSubjectPrefix'),
   hostedZoneId,
   deployRegions: [virginia.region, oregon.region],
@@ -62,7 +65,27 @@ const siteStack = new SiteStack(app, 'MathewsOneSite', {
   hostedZoneId, // not a secret, but kept out of the repo: the pipeline passes it in
   certificate,
 });
-for (const stack of [certStack, siteStack]) cdk.Aspects.of(stack).add(new BoundEveryRole());
+// The guest sites: every folder in sites/, served at <folder>.mathews.one by one
+// shared distribution. listGuestSites() refuses folders that cannot be published.
+listGuestSites();
+const guestCert = new CertificateStack(app, 'MathewsOneCert-guests', {
+  env: virginia,
+  permissionsBoundary: boundary,
+  crossRegionReferences: true,
+  domainName: `*.${zoneName}`,
+  zoneName,
+  hostedZoneId,
+});
+const guestSites = new GuestSitesStack(app, 'MathewsOneSite-guests', {
+  env: oregon,
+  permissionsBoundary: boundary,
+  crossRegionReferences: true,
+  zoneName,
+  hostedZoneId,
+  certificate: guestCert.certificate,
+});
+const pipelineStacks: cdk.Stack[] = [certStack, siteStack, guestCert, guestSites];
+for (const stack of pipelineStacks) cdk.Aspects.of(stack).add(new BoundEveryRole());
 
 app.synth();
 app.synth({ force: true }); // a second pass, so the aspect reaches the roles the first one created
