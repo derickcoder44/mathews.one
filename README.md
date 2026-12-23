@@ -16,6 +16,7 @@ npm run build    # writes dist/
 | `sites/derick/` | My site. A Vite project (`index.html`, `404.html`, `src/`, `public/`), built into `sites/derick/dist/`. | `derick.mathews.one` |
 | `sites/<name>/` | A guest site: plain files, served as they are. | `<name>.mathews.one` |
 | `sites/_template/` | The starter page a guest copies. Not served. | |
+| `AGENTS.md` | How an AI agent adds a guest site. | |
 | `infra/` | The AWS side (CDK). | |
 | `tools/` | Scripts the workflows run: the live check and the taken-name check. | |
 | `.github/workflows/` | `deploy.yml` on pushes to `main`, `check.yml` on pull requests. | |

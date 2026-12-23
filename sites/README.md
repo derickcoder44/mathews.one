@@ -9,6 +9,9 @@ Each folder is named after its address: `derick/` is Derick's own site,
 If the name you pick is already someone's address, the automatic check on your
 pull request will tell you to choose another.
 
+Using an AI coding agent? Point it at [`AGENTS.md`](../AGENTS.md) and tell it the
+name you want; it has the same steps written for an agent.
+
 ## What you need
 
 - A free GitHub account ([sign up](https://github.com/signup)).
