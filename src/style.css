@@ -324,4 +324,5 @@ a.pill:hover, a.pill:focus-visible { border-color: var(--accent); color: var(--a
 #swarm { --accent: #19b5b0; }
 #rocket { --accent: #f0591b; }
 #boreas { --accent: #e0b01c; }
+#poppy { --accent: #2fb574; }
 #hardware { --accent: #6c6ff5; }

@@ -9,6 +9,7 @@ import { initSarv } from './scenes/sarv.js';
 import { initBirdseye } from './scenes/birdseye.js';
 import { initTurtles } from './scenes/turtles.js';
 import { initBoreas } from './scenes/boreasView.js';
+import { initPoppy } from './scenes/poppyView.js';
 import { initFlight } from './scenes/flight.js';
 import { initBoards } from './scenes/boards.js';
 
@@ -75,6 +76,7 @@ if (hasWebGL()) {
   initAirbrake($('airbrake-canvas'), { hudEl: $('airbrake-hud') });
 
   initBoreas($('boreas-canvas'), { hudEl: $('boreas-hud') });
+  initPoppy($('poppy-canvas'), { hudEl: $('poppy-hud') });
 
   initBoards($('board-canvas'), BOARDS, {
     hud: $('board-hud'),
