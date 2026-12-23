@@ -22,7 +22,7 @@ interface Props extends cdk.StackProps {
  * Every guest site at once. The folders in sites/ are copied into one private
  * bucket, and one CloudFront distribution answers for `*.mathews.one`, serving
  * each request from the folder named by the first part of the address:
- * dennis.mathews.one/photos/ is sites/dennis/photos/index.html.
+ * yourname.mathews.one/photos/ is sites/yourname/photos/index.html.
  *
  * So adding a site is adding a folder. Nothing here changes, and no new AWS
  * resources or permissions are needed. Names with their own DNS records

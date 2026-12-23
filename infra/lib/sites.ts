@@ -3,7 +3,7 @@ import * as path from 'node:path';
 
 /** One folder under sites/: served, exactly as it is, at <name>.<zone>. */
 export interface GuestSite {
-  /** The folder's name and the first label of the address, e.g. `dennis`. */
+  /** The folder's name and the first label of the address, e.g. `yourname`. */
   name: string;
   /** Absolute path of the folder to upload. */
   dir: string;

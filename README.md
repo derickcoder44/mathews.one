@@ -28,9 +28,15 @@ The workflow builds the site in one job and deploys it in another, so only the d
 
 The workflow reads two repository secrets, `AWS_DEPLOY_ROLE_ARN` and `HOSTED_ZONE_ID`. Neither is a key; they are secrets so GitHub masks the account and zone ids in the public run logs.
 
+After deploying, the workflow runs `tools/smoke.sh` against the live site: every built file must be served byte for byte, and the 404 page, the https redirect, the security headers and the guest sites must behave. If that check fails, the workflow rebuilds the commit that was live before the push and deploys it again.
+
+### Need a PX4 Flight Review server with more space?
+
+I host one at [flight-review.derick.mathews.one](https://flight-review.derick.mathews.one) for uploading and plotting PX4 flight logs.
+
 ## Guest sites
 
-Every folder in `sites/` is served at `<folder>.mathews.one`: `sites/dennis/` is https://dennis.mathews.one. Adding a site is adding a folder in a pull request; [`sites/README.md`](sites/README.md) walks a newcomer through it in the browser.
+Every folder in `sites/` is served at `<folder>.mathews.one`: `sites/yourname/` is `https://yourname.mathews.one`. Adding a site is adding a folder in a pull request; [`sites/README.md`](sites/README.md) walks a newcomer through it in the browser.
 
 - One distribution answers for `*.mathews.one` and a small CloudFront function picks the folder from the address, so a new site needs no new AWS resources and no change to the pipeline's permissions.
 - Names with their own DNS records (`derick`, anything set up separately) are untouched, because a specific record wins over the wildcard. Any other name under `mathews.one` that nobody has claimed shows a plain "nothing here" page.

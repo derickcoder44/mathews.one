@@ -1,14 +1,14 @@
 # Add your own site
 
-Every folder in here is a website. A folder named `dennis` is served at
-**https://dennis.mathews.one**. You don't need to install anything or know Git:
+Every folder in here is a website. A folder named `yourname` is served at
+**https://yourname.mathews.one**. You don't need to install anything or know Git:
 everything below happens on github.com in your browser.
 
 ## What you need
 
 - A free GitHub account ([sign up](https://github.com/signup)).
 - A name for your site: lowercase letters, digits and hyphens only, such as
-  `dennis` or `the-smiths`. It becomes the first part of your address.
+  `yourname` or `the-smiths`. It becomes the first part of your address.
 
 ## Make the site
 
@@ -17,7 +17,7 @@ everything below happens on github.com in your browser.
 2. Come back to this `sites` folder, then click **Add file → Create new file**.
    GitHub will say it is making a copy ("fork") of the repository for you. That's expected; go ahead.
 3. In the file name box type your name, a slash, and `index.html`, for example
-   `dennis/index.html`. Typing the slash is what creates your folder.
+   `yourname/index.html`. Typing the slash is what creates your folder.
 4. Paste the starter text into the big box and change the words to your own.
 5. Click **Commit changes…**, then **Propose changes**, then **Create pull request**.
 
