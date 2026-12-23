@@ -14,7 +14,8 @@ import { createPoppy } from './scenes/poppy.js';
  *
  * The route runs west to east, the way the real places sit: in low over Puget
  * Sound past the ferries, over the piers and the Great Wheel, up a downtown street
- * past the Space Needle and the Spheres, out across Lake Washington and its floating bridge, into
+ * past the Space Needle and the Spheres, out across Lake Washington and its floating bridge
+ * (with a Link train on it), into
  * the evergreen foothills and through a Cascade valley with Rainier off to one
  * side, then down through the forest to the water again. (The last leg is a cheat:
  * the Cascades do not really drain back into the Sound this quickly.)
@@ -94,7 +95,7 @@ for (let i = 0; i < 26; i++) {
   layout.caps.push(p);
 }
 // Ferries and sailboats on the Sound, clear of the route.
-for (let i = 0; i < 3; i++) layout.ferries.push({ side: (i % 2 ? 1 : -1) * rnd(5, 16), z: -rnd(8, SOUND - 14), rot: rnd(-0.5, 0.5) + Math.PI / 2 });
+for (let i = 0; i < 3; i++) layout.ferries.push({ side: (i % 2 ? 1 : -1) * rnd(8.5, 18), z: -rnd(8, SOUND - 14), rot: rnd(-0.5, 0.5) + Math.PI / 2 });
 for (let i = 0; i < 7; i++) layout.boats.push({ side: (Math.random() < 0.5 ? -1 : 1) * rnd(3.5, 24), z: -rnd(4, SOUND - 8), rot: rnd(0, 3) });
 // The waterfront piers, reaching out from the seawall.
 for (const x of [-14.5, -9.5, -4.6, 4.6, 9.5, 14.5]) layout.piers.push({ x, len: rnd(5, 7.5) });
@@ -198,7 +199,7 @@ const mats = {
   car: flat(0xffffff, { roughness: 0.5 }), sea: flat(0x2f6a86, { roughness: 0.3, metalness: 0.25 }),
   lake: new THREE.MeshStandardMaterial({ color: 0x3b7f97, roughness: 0.22, metalness: 0.3 }),
   white: flat(0xf1efe9, { roughness: 0.6 }), green: flat(0x1f6b4a), wood: flat(0x6b5440), deck: flat(0x8f8d88),
-  glow: new THREE.MeshBasicMaterial({ color: 0xffd9a0 }),
+  glow: new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), link: flat(0x1f6fb5, { roughness: 0.5 }),
 };
 // Tower walls carry a grid of windows, some lit; roofs are plain.
 function windows() {
@@ -302,6 +303,8 @@ function greatWheel() {
 
 const traffic = []; // each tile's cars, moved every frame
 const wheels = []; // each tile's Great Wheel
+const trains = []; // each tile's Link train
+const LINK_Z = BRIDGE_U + 1.35;
 function buildTile() {
   const tile = new THREE.Group();
   // Water and land.
@@ -356,8 +359,21 @@ function buildTile() {
   traffic.push(cars);
 
   // Lake Washington and its floating bridge.
-  part(tile, geo.box, mats.deck, 0, 0.26, -BRIDGE_U, WIDE * 2, 0.3, 1.7);
-  part(tile, geo.box, mats.white, 0, 0.1, -BRIDGE_U, WIDE * 2, 0.16, 2.3); // pontoons
+  part(tile, geo.box, mats.deck, 0, 0.26, -BRIDGE_U - 0.45, WIDE * 2, 0.3, 2.6);
+  part(tile, geo.box, mats.white, 0, 0.1, -BRIDGE_U - 0.45, WIDE * 2, 0.16, 3.2); // pontoons
+  // Link light rail shares the bridge: its track on the far side, and a train on it.
+  part(tile, geo.box, mats.street, 0, 0.42, -LINK_Z, WIDE * 2, 0.03, 0.5);
+  const train = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const x = (i - 1.5) * 2.75;
+    part(train, geo.box, mats.white, x, 0.3, 0, 2.6, 0.5, 0.46);
+    part(train, geo.box, mats.link, x, 0.13, 0, 2.62, 0.14, 0.48); // the blue along the skirt
+    part(train, geo.box, mats.glow, x, 0.38, 0, 2.3, 0.14, 0.48); // lit windows
+  }
+  part(train, geo.box, mats.mast, 0, 0.72, 0, 0.9, 0.04, 0.04); // pantograph
+  train.position.set(0, 0.44, -LINK_Z);
+  tile.add(train);
+  trains.push(train);
 
   // Forest and mountains.
   instanced(tile, geo.tree, mats.tree, layout.trees, (t) => { P.set(t.x, 0.31 * t.s, t.z); E.set(0, 0, 0); S.setScalar(t.s); });
@@ -465,7 +481,8 @@ const look = new THREE.Vector3();
 const att = { yaw: 0, pitch: -0.4, roll: 0, cam: 0 };
 const UP = new THREE.Vector3(0, 1, 0);
 const here = new THREE.Vector3();
-let traveled = SOUND - 55; // start out over the water, with the skyline coming up
+// Start out over the water, with the skyline coming up (?u=170 starts elsewhere on the loop, for checking).
+let traveled = Number(new URLSearchParams(location.search).get('u')) || SOUND - 55;
 stage.onFrame = (dt, t) => {
   const v = reducedMotion ? 0 : SPEED;
   traveled = (traveled + v * dt) % PERIOD;
@@ -473,6 +490,10 @@ stage.onFrame = (dt, t) => {
   swell(t);
   drive(reducedMotion ? 0 : dt);
   for (const w of wheels) w.rotation.z = t * 0.25;
+  // The train crosses the lake so that it is passing under the route just as Poppy
+  // goes over: its place on the bridge follows how far away the drone still is.
+  const ahead = ((BRIDGE_U - traveled + PERIOD * 1.5) % PERIOD) - PERIOD / 2;
+  for (const tr of trains) tr.position.x = pathX(BRIDGE_U) + ahead * 0.3;
 
   // Where the drone is: on the route, at the height the ground below calls for.
   const alt = altitude(traveled);
