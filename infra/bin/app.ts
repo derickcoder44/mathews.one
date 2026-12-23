@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
+import { IConstruct } from 'constructs';
 import { CertificateStack } from '../lib/certificate-stack';
-import { GithubDeployStack } from '../lib/github-deploy-stack';
+import { BOUNDARY_NAME, GithubDeployStack } from '../lib/github-deploy-stack';
 import { SiteStack } from '../lib/site-stack';
 
 const app = new cdk.App();
@@ -24,25 +25,44 @@ if (!hostedZoneId) throw new Error(`Set HOSTED_ZONE_ID (or -c hostedZoneId=...) 
 new GithubDeployStack(app, 'MathewsOneGithubDeploy', {
   env: virginia,
   githubRepo,
+  domainName,
   githubSubjectPrefix: app.node.tryGetContext('githubSubjectPrefix'),
   hostedZoneId,
   deployRegions: [virginia.region, oregon.region],
   stackPrefixes: ['MathewsOneSite', 'MathewsOneCert'],
 });
 
-// Deployed by the pipeline on every push to main.
-const { certificate } = new CertificateStack(app, 'MathewsOneCert', {
+// Deployed by the pipeline on every push to main. Their helper roles are all capped
+// by the boundary the stack above defines; CloudFormation refuses to make one without it.
+const boundary = cdk.PermissionsBoundary.fromName(BOUNDARY_NAME);
+// The stack-level setting misses the roles CDK adds late (the ones that pass the
+// certificate's ARN between regions), so this puts the boundary on every role there is.
+class BoundEveryRole implements cdk.IAspect {
+  visit(node: IConstruct) {
+    if (cdk.CfnResource.isCfnResource(node) && node.cfnResourceType === 'AWS::IAM::Role') {
+      node.addPropertyOverride('PermissionsBoundary', `arn:aws:iam::${cdk.Stack.of(node).account}:policy/${BOUNDARY_NAME}`);
+    }
+  }
+}
+const certStack = new CertificateStack(app, 'MathewsOneCert', {
   env: virginia,
+  permissionsBoundary: boundary,
   crossRegionReferences: true,
   domainName,
   zoneName,
   hostedZoneId,
 });
-new SiteStack(app, 'MathewsOneSite', {
+const { certificate } = certStack;
+const siteStack = new SiteStack(app, 'MathewsOneSite', {
   env: oregon,
+  permissionsBoundary: boundary,
   crossRegionReferences: true,
   domainName,
   zoneName,
   hostedZoneId, // not a secret, but kept out of the repo: the pipeline passes it in
   certificate,
 });
+for (const stack of [certStack, siteStack]) cdk.Aspects.of(stack).add(new BoundEveryRole());
+
+app.synth();
+app.synth({ force: true }); // a second pass, so the aspect reaches the roles the first one created
