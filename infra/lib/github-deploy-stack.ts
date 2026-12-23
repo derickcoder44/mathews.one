@@ -108,6 +108,12 @@ export class GithubDeployStack extends cdk.Stack {
           resources: each((p) => [`arn:aws:logs:*:${this.account}:log-group:/aws/lambda/${p}-*`, `arn:aws:logs:*:${this.account}:log-group:/aws/lambda/${p}-*:*`]),
         }),
         new iam.PolicyStatement({ sid: 'BootstrapVersion', actions: ['ssm:GetParameter', 'ssm:GetParameters'], resources: [`arn:aws:ssm:*:${this.account}:parameter/cdk-bootstrap/*`] }),
+        // The site stack reads the certificate's ARN, exported from us-east-1, through SSM.
+        new iam.PolicyStatement({
+          sid: 'CrossRegionExports',
+          actions: ['ssm:GetParameter', 'ssm:GetParameters'],
+          resources: each((p) => [`arn:aws:ssm:*:${this.account}:parameter/cdk/exports/${p}/*`]),
+        }),
       ],
     });
 
