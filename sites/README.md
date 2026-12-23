@@ -4,6 +4,11 @@ Every folder in here is a website. A folder named `yourname` is served at
 **https://yourname.mathews.one**. You don't need to install anything or know Git:
 everything below happens on github.com in your browser.
 
+Only guest sites live in this folder. Derick's own site, `derick.mathews.one`, is the
+project at the top of the repository, because it has to be built before it is published.
+If the name you pick is already someone's address, the automatic check on your
+pull request will tell you to choose another.
+
 ## What you need
 
 - A free GitHub account ([sign up](https://github.com/signup)).

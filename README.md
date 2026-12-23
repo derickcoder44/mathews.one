@@ -8,6 +8,19 @@ npm run dev      # http://localhost:5173
 npm run build    # writes dist/
 ```
 
+## Where things go
+
+| Path | What it is | Served at |
+| --- | --- | --- |
+| `index.html`, `404.html`, `src/`, `public/` | My site. A Vite project, built into `dist/`. | `derick.mathews.one` |
+| `sites/<name>/` | A guest site: plain files, served as they are. | `<name>.mathews.one` |
+| `sites/_template/` | The starter page a guest copies. Not served. | |
+| `infra/` | The AWS side (CDK). | |
+| `tools/` | Scripts the workflows run: the live check and the taken-name check. | |
+| `.github/workflows/` | `deploy.yml` on pushes to `main`, `check.yml` on pull requests. | |
+
+My site is not in `sites/` because it has to be built first; everything in `sites/` is uploaded untouched.
+
 ## Deployment
 
 Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and runs `cdk deploy`. All of the AWS side is in `infra/` (CDK, TypeScript):
@@ -32,7 +45,7 @@ After deploying, the workflow runs `tools/smoke.sh` against the live site: every
 
 ## Guest sites
 
-Every folder in `sites/` is served at `<folder>.mathews.one`: `sites/yourname/` is `https://yourname.mathews.one`. Adding a site is adding a folder in a pull request; [`sites/README.md`](sites/README.md) walks a newcomer through it in the browser.
+Every folder in `sites/` is served at `<folder>.mathews.one`: `sites/yourname/` is `https://yourname.mathews.one`. Adding a site is adding a folder in a pull request; [`sites/README.md`](sites/README.md) walks a newcomer through it in the browser. The pull-request check refuses a new folder whose address is already answering with something else, whatever is hosting it (`tools/taken.sh` asks the live address).
 
 - One distribution answers for `*.mathews.one` and a small CloudFront function picks the folder from the address, so a new site needs no new AWS resources and no change to the pipeline's permissions.
 - Names with their own DNS records (`derick`, anything set up separately) are untouched, because a specific record wins over the wildcard. Any other name under `mathews.one` that nobody has claimed shows a plain "nothing here" page.

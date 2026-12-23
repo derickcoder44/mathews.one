@@ -12,7 +12,9 @@ export interface GuestSite {
 export const SITES_DIR = path.join(__dirname, '..', '..', 'sites');
 
 // Names that are in use elsewhere in the zone, or that would be confusing to hand out.
-const RESERVED = new Set(['derick', 'www', 'mail', 'api', 'admin', 'review', 'flight-review']);
+// Names that are never handed out. Whether a name is already in use by something
+// that is live is checked separately, against the web itself: tools/taken.sh.
+const RESERVED = new Set(['derick', 'www', 'mail', 'api', 'admin']);
 const MAX_FILES = 300;
 const MAX_BYTES = 30 * 1024 * 1024;
 
