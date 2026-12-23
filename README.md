@@ -25,7 +25,7 @@ There are no AWS keys in GitHub. The workflow gets a short-lived OIDC token from
 
 The workflow builds the site in one job and deploys it in another, so only the deploy job can ask for AWS credentials. Actions are pinned to commits.
 
-The workflow reads two repository variables (neither is a secret): `AWS_DEPLOY_ROLE_ARN` and `HOSTED_ZONE_ID`.
+The workflow reads two repository secrets, `AWS_DEPLOY_ROLE_ARN` and `HOSTED_ZONE_ID`. Neither is a key; they are secrets so GitHub masks the account and zone ids in the public run logs.
 
 ### One-time setup, with admin credentials
 
