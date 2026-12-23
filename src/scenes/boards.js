@@ -18,6 +18,11 @@ export function initBoards(canvas, boards, ui) {
   scene.environmentIntensity = 0.55;
   addStudio(scene, { groundY: -0.62, shadowSize: 2.2, shadowOpacity: 0.2, lightPos: [1.6, 4.5, 2.2] });
 
+  // A board's layers are tens of microns apart. A tight depth range keeps them from
+  // flickering through one another, most of all on narrow screens where the camera sits further back.
+  camera.near = 0.5;
+  camera.far = 40;
+  camera.updateProjectionMatrix();
   camera.position.set(0, 1.55, 3.6);
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(0, 0, 0);
