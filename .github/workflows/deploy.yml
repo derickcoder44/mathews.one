@@ -32,9 +32,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: sites/derick/package-lock.json
 
       - name: Build the site
+        working-directory: sites/derick
         run: |
           npm ci
           npm run build
@@ -42,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: site
-          path: dist
+          path: sites/derick/dist
           if-no-files-found: error
           retention-days: 1
 
@@ -69,7 +70,7 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: site
-          path: dist
+          path: sites/derick/dist
 
       # The deploy tooling is installed without running any package's install scripts.
       - name: Install CDK
@@ -99,7 +100,7 @@ jobs:
       # the jobs below put the previous version back.
       - name: Check the live site
         id: smoke
-        run: tools/smoke.sh https://derick.mathews.one dist mathews.one sites
+        run: tools/smoke.sh https://derick.mathews.one sites/derick/dist mathews.one sites
 
   # ---- Rollback: only if the deployment went through and the live check failed ----
   # The same two-job split as above, on the commit that was live before this push.
@@ -120,15 +121,18 @@ jobs:
         with:
           node-version: 22
 
+      # That commit may be from before the site moved into sites/derick.
       - name: Build the previous version
         run: |
+          if [ -f sites/derick/package.json ]; then cd sites/derick; fi
           npm ci
           npm run build
+          mv dist "$GITHUB_WORKSPACE/_previous"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: site-previous
-          path: dist
+          path: _previous
           if-no-files-found: error
           retention-days: 1
 
@@ -153,7 +157,11 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: site-previous
-          path: dist
+          path: _previous
+
+      - name: Put the build where that version expects it
+        run: |
+          if [ -f sites/derick/package.json ]; then mv _previous sites/derick/dist; else mv _previous dist; fi
 
       - name: Install CDK
         working-directory: infra
@@ -178,8 +186,9 @@ jobs:
 
       - name: Check the live site again
         run: |
+          if [ -d sites/derick/dist ]; then built=sites/derick/dist; else built=dist; fi
           if [ -x tools/smoke.sh ]; then
-            if [ -d sites ]; then tools/smoke.sh https://derick.mathews.one dist mathews.one sites; else tools/smoke.sh https://derick.mathews.one dist; fi
+            if [ -d sites ]; then tools/smoke.sh https://derick.mathews.one "$built" mathews.one sites; else tools/smoke.sh https://derick.mathews.one "$built"; fi
           else
             curl -fsS -o /dev/null https://derick.mathews.one/
           fi

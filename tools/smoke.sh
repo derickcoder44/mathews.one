@@ -3,7 +3,7 @@
 # what was built, and that the pieces around it (redirects, the 404 page, the
 # guest sites) behave. Exits non-zero on the first run of checks that fails.
 #
-#   tools/smoke.sh https://derick.mathews.one dist [mathews.one sites]
+#   tools/smoke.sh https://derick.mathews.one sites/derick/dist [mathews.one sites]
 #
 # The last two arguments turn on the guest-site checks.
 set -u
@@ -52,6 +52,7 @@ check() {
     for dir in "$SITES"/*/; do
       name=$(basename "$dir")
       case "$name" in _*|.*) continue ;; esac
+      [ "https://$name.$ZONE" = "$BASE" ] && continue # the site checked above, not a guest
       while IFS= read -r f; do same_as_built "https://$name.$ZONE/${f#"$dir"}" "$f"; done < <(find "$dir" -type f | sort)
       same_as_built "https://$name.$ZONE/" "$dir/index.html"
     done

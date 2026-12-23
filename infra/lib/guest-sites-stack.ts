@@ -8,7 +8,7 @@ import * as targets from 'aws-cdk-lib/aws-route53-targets';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import { Construct } from 'constructs';
-import { SITES_DIR } from './sites';
+import { OWN_SITE, SITES_DIR } from './sites';
 
 interface Props extends cdk.StackProps {
   /** The zone the guest sites live directly under, e.g. mathews.one. */
@@ -93,7 +93,7 @@ function handler(event) {
       destinationBucket: bucket,
       sources: [
         // Folders starting with _ (the template) and loose files are not sites.
-        s3deploy.Source.asset(SITES_DIR, { exclude: ['_*', '_*/**', '.*', 'README.md'] }),
+        s3deploy.Source.asset(SITES_DIR, { exclude: ['_*', '_*/**', '.*', 'README.md', OWN_SITE, `${OWN_SITE}/**`] }),
         s3deploy.Source.asset(path.join(__dirname, '..', 'guest-assets')), // the shared "nothing here" page
       ],
       // Hand-written files with ordinary names: revalidated often, and a file

@@ -18,6 +18,9 @@ const RESERVED = new Set(['derick', 'www', 'mail', 'api', 'admin']);
 const MAX_FILES = 300;
 const MAX_BYTES = 30 * 1024 * 1024;
 
+/** The owner's site: a project that is built, deployed by its own stack. Not a guest. */
+export const OWN_SITE = 'derick';
+
 /**
  * The guest sites in the repository. Every folder in sites/ whose name does not
  * start with `_` or `.` is one. Throws, with a message written for the person
@@ -29,6 +32,7 @@ export function listGuestSites(root = SITES_DIR): GuestSite[] {
   for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
     const name = entry.name;
     if (name.startsWith('_') || name.startsWith('.')) continue;
+    if (name === OWN_SITE) continue;
     if (!entry.isDirectory()) {
       if (name === 'README.md') continue;
       throw new Error(`sites/${name}: only folders belong in sites/. Put your files in a folder named after your site.`);

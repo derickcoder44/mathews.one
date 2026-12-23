@@ -3,6 +3,7 @@
 My personal site, at [derick.mathews.one](https://derick.mathews.one): a single page with live WebGL scenes of things I have built. Vite and three.js, no framework.
 
 ```sh
+cd sites/derick
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # writes dist/
@@ -12,21 +13,21 @@ npm run build    # writes dist/
 
 | Path | What it is | Served at |
 | --- | --- | --- |
-| `index.html`, `404.html`, `src/`, `public/` | My site. A Vite project, built into `dist/`. | `derick.mathews.one` |
+| `sites/derick/` | My site. A Vite project (`index.html`, `404.html`, `src/`, `public/`), built into `sites/derick/dist/`. | `derick.mathews.one` |
 | `sites/<name>/` | A guest site: plain files, served as they are. | `<name>.mathews.one` |
 | `sites/_template/` | The starter page a guest copies. Not served. | |
 | `infra/` | The AWS side (CDK). | |
 | `tools/` | Scripts the workflows run: the live check and the taken-name check. | |
 | `.github/workflows/` | `deploy.yml` on pushes to `main`, `check.yml` on pull requests. | |
 
-My site is not in `sites/` because it has to be built first; everything in `sites/` is uploaded untouched.
+Every site is a folder in `sites/` named after its subdomain. Mine is the only one that is built before it is published; the others are uploaded untouched.
 
 ## Deployment
 
 Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and runs `cdk deploy`. All of the AWS side is in `infra/` (CDK, TypeScript):
 
 - `MathewsOneCert` (us-east-1): the TLS certificate. CloudFront only takes certificates from that region.
-- `MathewsOneSite` (us-west-2): a private S3 bucket behind CloudFront, the DNS records, and the upload of `dist/`. The pipeline deploys both of these.
+- `MathewsOneSite` (us-west-2): a private S3 bucket behind CloudFront, the DNS records, and the upload of `sites/derick/dist/`. The pipeline deploys both of these.
 - `MathewsOneCert-guests` and `MathewsOneSite-guests`: one wildcard certificate and one bucket and CloudFront distribution for every guest site (see below). The pipeline deploys these too.
 - `MathewsOneGithubDeploy`: the role GitHub Actions assumes, and the policy that limits what a deployment may touch. Deployed by hand.
 

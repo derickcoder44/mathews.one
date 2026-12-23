@@ -8,6 +8,7 @@ import * as targets from 'aws-cdk-lib/aws-route53-targets';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import { Construct } from 'constructs';
+import { OWN_SITE, SITES_DIR } from './sites';
 
 interface Props extends cdk.StackProps {
   /** Where the site is served, e.g. derick.mathews.one. */
@@ -21,7 +22,7 @@ interface Props extends cdk.StackProps {
 
 /**
  * The site: a private S3 bucket behind CloudFront, and the DNS records for
- * its domain name. The built site (../dist) is uploaded as part
+ * its domain name. The built site (../sites/derick/dist) is uploaded as part
  * of the same deployment, so `cdk deploy` is the whole release.
  */
 export class SiteStack extends cdk.Stack {
@@ -65,7 +66,7 @@ export class SiteStack extends cdk.Stack {
     new route53.ARecord(this, 'A', { zone, recordName: domainName, target });
     new route53.AaaaRecord(this, 'Aaaa', { zone, recordName: domainName, target });
 
-    const dist = path.join(__dirname, '..', '..', 'dist');
+    const dist = path.join(SITES_DIR, OWN_SITE, 'dist');
     // Vite fingerprints everything under assets/, so those can be cached for good.
     new s3deploy.BucketDeployment(this, 'DeployAssets', {
       destinationBucket: bucket,

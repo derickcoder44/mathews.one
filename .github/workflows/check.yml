@@ -30,8 +30,10 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           git diff --name-only "$BASE...$HEAD" > changed.txt
-          outside=$(grep -v -E '^sites/[a-z0-9][a-z0-9-]*/' changed.txt || true)
-          folders=$(grep -E '^sites/[a-z0-9][a-z0-9-]*/' changed.txt | cut -d/ -f2 | sort -u | tr '\n' ' ')
+          # sites/derick is the owner's own site, so it counts as outside too.
+          grep -E '^sites/[a-z0-9][a-z0-9-]*/' changed.txt | grep -v '^sites/derick/' > guest.txt || true
+          outside=$(grep -v -x -F -f guest.txt changed.txt || true)
+          folders=$(cut -d/ -f2 guest.txt | sort -u | tr '\n' ' ')
           {
             echo "### What this change touches"
             if [ -n "$folders" ]; then echo "Guest site folders: \`$folders\`"; fi
@@ -65,6 +67,7 @@ jobs:
           node-version: 22
 
       - name: Build the main site
+        working-directory: sites/derick
         run: |
           npm ci
           npm run build
