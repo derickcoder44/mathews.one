@@ -8,7 +8,7 @@ const UV = 0x8a5cff;
 const NEON = 0x7dff5a; // every tag fluoresces the same green under ultraviolet
 const BEACH = { w: 5.4, d: 6.4 };
 const SEA_Z = 0.6; // waterline: only a short crawl from the nest // waterline
-const SWIM = 3.2; // how far out the hatchlings are followed, swimming for the moon
+const SWIM = 8; // how far out the hatchlings are followed, swimming for the moon
 const NEST = new THREE.Vector3(0, 0, -1.2);
 const COUNT = 120;
 const ALT = 2.5;
@@ -56,10 +56,10 @@ export function initTurtles(canvas, { hudEl }) {
   sand.geometry.computeVertexNormals();
   scene.add(sand);
   // Sand and sea run off into the dark instead of ending at an edge.
-  scene.fog = new THREE.Fog(0x16171d, 9, 22);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), tint(new THREE.MeshStandardMaterial({ roughness: 0.75, transparent: true, opacity: 0.8 }), 'water'));
+  scene.fog = new THREE.Fog(0x16171d, 12, 30);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), tint(new THREE.MeshStandardMaterial({ roughness: 0.75, transparent: true, opacity: 0.8 }), 'water'));
   sea.rotation.x = -Math.PI / 2;
-  sea.position.set(0, 0.03, SEA_Z + 8 - 0.2);
+  sea.position.set(0, 0.03, SEA_Z + 15 - 0.2);
   scene.add(sea);
   const foam = new THREE.Mesh(new THREE.PlaneGeometry(40, 0.06), new THREE.MeshBasicMaterial({ color: 0xcfd8e6, transparent: true, opacity: 0.5 }));
   foam.rotation.x = -Math.PI / 2;
@@ -67,11 +67,11 @@ export function initTurtles(canvas, { hudEl }) {
   scene.add(foam);
 
   // The moon, low over the water, and its glitter path: what the hatchlings steer by.
-  const moonPos = new THREE.Vector3(0.6, 1.5, SEA_Z + SWIM + 2.6);
-  const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 20), new THREE.MeshBasicMaterial({ color: 0xf4efdc, fog: false }));
+  const moonPos = new THREE.Vector3(0.75, 2.3, SEA_Z + SWIM + 2.6); // far enough out that they never reach it
+  const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(0.56, 32, 20), new THREE.MeshBasicMaterial({ color: 0xf4efdc, fog: false }));
   moonDisc.position.copy(moonPos);
   scene.add(moonDisc);
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 20), new THREE.MeshBasicMaterial({ color: 0xf4efdc, transparent: true, opacity: 0.12, depthWrite: false, fog: false }));
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.82, 32, 20), new THREE.MeshBasicMaterial({ color: 0xf4efdc, transparent: true, opacity: 0.12, depthWrite: false, fog: false }));
   halo.position.copy(moonPos);
   scene.add(halo);
   const glitter = new THREE.Mesh(
@@ -206,7 +206,8 @@ export function initTurtles(canvas, { hudEl }) {
       cz += k.z;
       out++;
     }
-    if (out) follow.set(cx / out, ALT, Math.min(cz / out, SEA_Z + SWIM * 0.6));
+    // It stays with them out over the water, nearly as far as they are tracked.
+    if (out) follow.set(cx / out, ALT, Math.min(cz / out, SEA_Z + SWIM * 0.92));
     else follow.set(NEST.x, ALT, NEST.z);
     dpos.lerp(follow, 1 - Math.exp(-1.2 * step));
     // Once the whole clutch has reached the sea, start again from the nest.
