@@ -5,6 +5,13 @@ import { Construct } from 'constructs';
 interface Props extends cdk.StackProps {
   /** owner/name of the one repository allowed to deploy. */
   githubRepo: string;
+  /**
+   * How GitHub names the repository in the token's subject. Repositories with
+   * immutable subjects include the owner and repository ids
+   * (`repo:owner@123/name@456`), so a renamed or recreated repo does not match.
+   * See `gh api repos/OWNER/NAME/actions/oidc/customization/sub`.
+   */
+  githubSubjectPrefix?: string;
   /** The Route 53 zone the site's records live in. */
   hostedZoneId: string;
 }
@@ -36,7 +43,7 @@ export class GithubDeployStack extends cdk.Stack {
           'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
           // Only workflows running on main of this repository. Pull requests
           // and forks get a different subject and are refused.
-          'token.actions.githubusercontent.com:sub': `repo:${props.githubRepo}:ref:refs/heads/main`,
+          'token.actions.githubusercontent.com:sub': `${props.githubSubjectPrefix ?? `repo:${props.githubRepo}`}:ref:refs/heads/main`,
         },
       }),
     });

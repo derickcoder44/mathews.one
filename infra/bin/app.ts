@@ -17,7 +17,12 @@ const githubRepo: string = app.node.tryGetContext('githubRepo');
 const hostedZoneId: string | undefined = process.env.HOSTED_ZONE_ID ?? app.node.tryGetContext('hostedZoneId');
 if (!hostedZoneId) throw new Error(`Set HOSTED_ZONE_ID (or -c hostedZoneId=...) to the Route 53 zone for ${domainName}`);
 
-new GithubDeployStack(app, 'MathewsOneGithubDeploy', { env, githubRepo, hostedZoneId });
+new GithubDeployStack(app, 'MathewsOneGithubDeploy', {
+  env,
+  githubRepo,
+  githubSubjectPrefix: app.node.tryGetContext('githubSubjectPrefix'),
+  hostedZoneId,
+});
 
 // Deployed by the pipeline on every push to main.
 new SiteStack(app, 'MathewsOneSite', {

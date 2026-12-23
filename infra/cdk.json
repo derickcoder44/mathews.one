@@ -4,6 +4,7 @@
     "domainName": "derick.mathews.one",
     "zoneName": "mathews.one",
     "githubRepo": "derickcoder44/mathews.one",
+    "githubSubjectPrefix": "repo:derickcoder44@41498634/mathews.one@1507957746",
     "@aws-cdk/aws-s3:createDefaultLoggingPolicy": true,
     "@aws-cdk/core:checkSecretUsage": true,
     "@aws-cdk/aws-iam:minimizePolicies": true
