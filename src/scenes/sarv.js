@@ -161,17 +161,34 @@ export function initSarv(canvas, { hudEl, thermalEl }) {
 
   // ---- The survivor --------------------------------------------------------
   const survivor = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.1, 4, 10), tint(new THREE.MeshStandardMaterial({ roughness: 0.7 }), 'soft'));
-  body.rotation.z = Math.PI / 2;
-  body.position.y = 0.035;
-  body.castShadow = true;
-  // What the thermal camera sees: a warm glow, drawn through the canopy.
-  const glow = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 16, 12),
-    new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0, depthTest: false }),
-  );
-  glow.renderOrder = 10;
-  glow.position.y = 0.05;
+  // Sitting under the tree: a dark torso, a pale head, legs stretched out in front.
+  const figure = (mat, headMat = mat) => {
+    const g = new THREE.Group();
+    const limb = (r, len, x, y, z, rx = 0, rz = 0) => {
+      const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, 0, rz);
+      g.add(m);
+    };
+    limb(0.036, 0.11, 0, 0.125, 0, -0.14); // torso, leaning back a little
+    for (const side of [-1, 1]) {
+      limb(0.017, 0.1, side * 0.024, 0.03, 0.085, Math.PI / 2 - 0.12); // legs
+      limb(0.013, 0.085, side * 0.05, 0.12, 0.022, 0.5, side * 0.22); // arms, hands in the lap
+    }
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.033, 12, 10), headMat);
+    head.position.set(0, 0.252, -0.012);
+    g.add(head);
+    g.position.z = 0.07; // out from the trunk
+    return g;
+  };
+  const body = figure(new THREE.MeshStandardMaterial({ color: 0x2c2b29, roughness: 0.7 }), new THREE.MeshStandardMaterial({ color: 0xf2f0ec, roughness: 0.6 }));
+  body.traverse((o) => { o.castShadow = true; });
+  // What the thermal camera sees: the same figure as a warm silhouette, drawn
+  // through the canopy and a little larger than life so it reads from the air.
+  const glow = figure(new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0, depthTest: false }));
+  glow.material = glow.children[0].material;
+  glow.traverse((o) => { o.renderOrder = 10; });
+  glow.scale.setScalar(1.7);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.016, 8, 56), new THREE.MeshBasicMaterial({ color: ACCENT, depthTest: false, transparent: true }));
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 0.06;
@@ -352,12 +369,31 @@ export function initSarv(canvas, { hudEl, thermalEl }) {
           tctx.fill();
         }
       }
-      const g = tctx.createRadialGradient(px, py, 0, px, py, 0.16 * sx);
-      g.addColorStop(0, tinted ? 'rgba(255,120,60,0.95)' : 'rgba(255,255,255,1)');
-      g.addColorStop(0.4, tinted ? 'rgba(255,90,30,0.7)' : 'rgba(235,235,235,0.85)');
+      // A soft halo, then the body itself from above: head, shoulders, legs.
+      const g = tctx.createRadialGradient(px, py, 0, px, py, 0.2 * sx);
+      g.addColorStop(0, tinted ? 'rgba(255,90,30,0.45)' : 'rgba(235,235,235,0.5)');
       g.addColorStop(1, tinted ? 'rgba(224,54,79,0)' : 'rgba(200,200,200,0)');
       tctx.fillStyle = g;
-      tctx.fillRect(px - 0.2 * sx, py - 0.2 * sx, 0.4 * sx, 0.4 * sx);
+      tctx.fillRect(px - 0.24 * sx, py - 0.24 * sx, 0.48 * sx, 0.48 * sx);
+      const u = 0.05 * sx;
+      tctx.save();
+      tctx.translate(px, py);
+      tctx.rotate(-survivor.rotation.y);
+      tctx.fillStyle = tinted ? 'rgba(255,132,62,0.97)' : 'rgba(255,255,255,1)';
+      tctx.shadowColor = tinted ? 'rgba(255,110,40,0.9)' : 'rgba(255,255,255,0.9)';
+      tctx.shadowBlur = u * 0.8;
+      tctx.beginPath();
+      tctx.ellipse(0, 0, u * 1.25, u * 0.75, 0, 0, Math.PI * 2); // shoulders
+      tctx.fill();
+      for (const side of [-1, 1]) {
+        tctx.beginPath();
+        tctx.ellipse(side * u * 0.5, u * 1.5, u * 0.36, u * 1.3, 0, 0, Math.PI * 2); // legs
+        tctx.fill();
+      }
+      tctx.beginPath();
+      tctx.arc(0, -u * 0.35, u * 0.62, 0, Math.PI * 2); // head
+      tctx.fill();
+      tctx.restore();
       tctx.globalAlpha = 1;
     };
 
