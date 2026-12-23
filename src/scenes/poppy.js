@@ -45,6 +45,33 @@ const LEG_X = 249;
 const PAYLOAD_U = 52;
 const CAM_TILT = THREE.MathUtils.degToRad(40.5);
 
+/** A tileable 2x2 twill carbon-fibre weave: one tile is four tows (20 mm) square. */
+function carbonWeave() {
+  const N = 4;
+  const S = 16; // pixels per tow
+  const c = document.createElement('canvas');
+  c.width = c.height = N * S;
+  const g = c.getContext('2d');
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      const warp = ((i + j) % 4) < 2; // over two, under two, stepping one tow per row
+      const grad = warp ? g.createLinearGradient(i * S, 0, (i + 1) * S, 0) : g.createLinearGradient(0, j * S, 0, (j + 1) * S);
+      const hi = warp ? '#4a4a4c' : '#2e2e30';
+      grad.addColorStop(0, '#141415');
+      grad.addColorStop(0.5, hi);
+      grad.addColorStop(1, '#141415');
+      g.fillStyle = grad;
+      g.fillRect(i * S, j * S, S, S);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(25, 1);
+  tex.anisotropy = 8;
+  return tex;
+}
+
 export function createPoppy(accentColour = ACCENT) {
   const group = new THREE.Group();
   const cad = new THREE.Group();
@@ -59,7 +86,8 @@ export function createPoppy(accentColour = ACCENT) {
 
   const shell = new THREE.MeshStandardMaterial({ color: 0xf2f0ec, roughness: 0.55, metalness: 0.05 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x2c2b29, roughness: 0.5, metalness: 0.3 });
-  const carbon = new THREE.MeshStandardMaterial({ color: 0x242423, roughness: 0.36, metalness: 0.4 });
+  // The arm tubes: a 2x2 twill weave, drawn once and tiled along each 498 x 20 face.
+  const carbon = new THREE.MeshStandardMaterial({ color: 0xffffff, map: carbonWeave(), roughness: 0.3, metalness: 0.45 });
   const plateMat = new THREE.MeshStandardMaterial({ color: 0x302f2d, roughness: 0.45, metalness: 0.3 });
   const alloy = new THREE.MeshStandardMaterial({ color: 0xb4b2ad, roughness: 0.35, metalness: 0.7 });
   const accent = new THREE.MeshStandardMaterial({ color: accentColour, roughness: 0.45 });
