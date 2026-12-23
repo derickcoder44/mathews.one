@@ -10,21 +10,34 @@ import { createStage, addStudio, reducedMotion } from './stage.js';
 import { createPoppy } from './scenes/poppy.js';
 
 /**
- * The 404 page: Poppy in fast forward flight over mountains, a city and open ocean,
- * repeating for ever. The drone stays put and the world scrolls under it, wrapping
- * every PERIOD metres.
+ * The 404 page: Poppy flying home across a small, stylised Seattle, for ever.
+ *
+ * The route runs west to east, the way the real places sit: in low over Puget
+ * Sound past the ferries, over the piers and the Great Wheel, up a downtown street
+ * past the Space Needle and the Spheres, out across Lake Washington and its floating bridge, into
+ * the evergreen foothills and through a Cascade valley with Rainier off to one
+ * side, then down through the forest to the water again. (The last leg is a cheat:
+ * the Cascades do not really drain back into the Sound this quickly.)
+ *
+ * The drone stays put and the world scrolls under it, wrapping every PERIOD metres.
+ * u is the distance into the repeat; a point at u sits at z = -u in a tile.
  */
 const SPEED = 34; // m/s over the ground
-const SEG = 70; // length of each kind of terrain
-const PERIOD = SEG * 3;
+const SOUND = 70; // u where the Sound meets the waterfront
+const CITY_END = 150; // downtown gives way to Lake Washington
+const LAKE_END = 198; // the lake's far shore
+const PERIOD = 320;
+const BRIDGE_U = 176;
+const HALF = 34; // half-width of the strip that has things on it
+const WIDE = 130; // half-width of the ground itself, out past where the haze hides it
 
 const stage = createStage(document.getElementById('lost-canvas'), { fov: 34 });
 const { scene, camera } = stage;
-camera.far = 140;
+camera.far = 160;
 camera.updateProjectionMatrix();
 addStudio(scene, { shadowSize: 3, shadowOpacity: 0.22, lightPos: [3, 12, -2] });
-// Distant terrain fades into a hazy sky: dusk in the dark theme, daylight in the light one.
-scene.fog = new THREE.Fog(0x000000, 18, 70);
+// Distant terrain fades into a hazy sky: dusk in the dark theme, overcast daylight in the light one.
+scene.fog = new THREE.Fog(0x000000, 18, 74);
 scene.background = new THREE.Color();
 const matchPage = () => {
   scene.fog.color.set(document.documentElement.dataset.theme === 'dark' ? 0x2b3440 : 0xcbd8e0);
@@ -33,101 +46,149 @@ const matchPage = () => {
 matchPage();
 new MutationObserver(matchPage).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-// The world: mountains, then a city, then open ocean, each SEG metres long, repeating
-// for ever. Flight is along -Z, so the ground slides towards +Z. One repeat is laid
-// out once and drawn three times end to end, so the wrap is seamless.
-const flat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true, ...extra });
 const rnd = (a, b) => a + Math.random() * (b - a);
-const HALF = 34; // half-width of the strip that has things on it
-const WIDE = 130; // half-width of the ground itself, out past where the haze hides it
-const layout = { peaks: [], caps: [], trees: [], towers: [], tiers: [], spires: [], cars: [], boats: [] };
-
-// Where the flight path runs: it weaves the whole way round, and the valley, the
-// streets and the boats are laid out around it. u is the distance into the repeat
-// (0 at the start of the mountains); the curve closes on itself after PERIOD.
 const wrap = (u) => ((u % PERIOD) + PERIOD) % PERIOD;
-const W = (Math.PI * 2) / PERIOD;
-const ease = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const VALLEY_X = -5; // the valley runs down the left
-const STREET_X = 5.2; // the boulevard through the city, on the right
-// A route with a reason for every move: follow the winding valley, bank right as it
-// opens out, run the length of a boulevard between the towers, ease out over the
-// sea, then swing back left to line up with the valley again.
-const valleyX = (v) => {
-  const u = wrap(v);
-  const wind = u < 52 ? 1.3 * Math.sin((u / 52) * Math.PI * 2) : 0;
-  return VALLEY_X + wind + (STREET_X - VALLEY_X) * ease(54, 84, u) - STREET_X * ease(2 * SEG - 6, 2 * SEG + 24, u) + VALLEY_X * ease(3 * SEG - 28, 3 * SEG, u);
+const ease = (a, b, x) => {
+  const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
 };
 
-// Mountains: z from 0 to -SEG. A clear valley floor along the path, walled in by
-// peaks taller than the drone flies, with the range falling away further out.
-for (let i = 0; i < 230; i++) {
-  const u = rnd(1.5, SEG - 1.5);
-  const side = Math.random() < 0.5 ? -1 : 1;
-  const off = Math.random() < 0.55 ? rnd(4.2, 9) : rnd(9, HALF); // distance from the valley floor
-  const h = off < 9 ? rnd(4.5, 8.5) : rnd(2.5, 7);
-  const r = Math.min(h * rnd(0.5, 0.75), off - 2.3); // never spills onto the floor
-  const x = valleyX(u) + side * off;
-  layout.peaks.push({ x, z: -u, h, r, rot: rnd(0, 6.3), shade: rnd(0.8, 1.1) });
-  if (h > 5.2) layout.caps.push({ x, z: -u, h, r, rot: rnd(0, 6.3) });
-}
-for (let i = 0; i < 260; i++) layout.trees.push({ x: rnd(-HALF, HALF), z: -rnd(0.5, SEG - 0.5), s: rnd(0.7, 1.4) });
-
-// City: z from -SEG to -2*SEG. Blocks on a street grid, tallest away from the flight path.
+// The route. Straight in over the water, a dog-leg one block over half-way up
+// downtown, straight across the lake, then winding with the valley.
 const BLOCK = 2.6;
+const VALLEY_FROM = 212;
+const VALLEY_TO = 300;
+const pathX = (v) => {
+  const u = wrap(v);
+  const r = (u - VALLEY_FROM) / (VALLEY_TO - VALLEY_FROM);
+  const wind = r > 0 && r < 1 ? 2.2 * Math.sin(r * Math.PI * 3) * Math.sin(r * Math.PI) : 0;
+  return -BLOCK * ease(104, 116, u) + BLOCK * ease(CITY_END + 4, CITY_END + 24, u) + wind;
+};
+// Height: skimming the Sound, below the rooftops downtown, low over the lake,
+// then up into the valley and back down to the water.
+const LOW = 1.1, STREET = 3.0, LAKE = 1.35, VALLEY = 2.4;
+const altitude = (v) => {
+  const u = wrap(v);
+  return (
+    LOW + (STREET - LOW) * ease(SOUND - 10, SOUND + 14, u) + (LAKE - STREET) * ease(CITY_END - 6, CITY_END + 14, u) +
+    (VALLEY - LAKE) * ease(LAKE_END - 4, LAKE_END + 18, u) + (LOW - VALLEY) * ease(PERIOD - 28, PERIOD, u)
+  );
+};
+
+/* ---------- layout: generated once, drawn in every copy of the world ---------- */
+
+const layout = { peaks: [], caps: [], trees: [], towers: [], tiers: [], spires: [], cars: [], boats: [], ferries: [], piers: [] };
+
+// Olympics: a hazy ridge far across the Sound, to the left on the way in.
+for (let i = 0; i < 26; i++) {
+  const h = rnd(6, 11);
+  const p = { x: -rnd(48, 78), z: -rnd(-6, SOUND + 6), h, r: h * rnd(0.9, 1.3), rot: rnd(0, 6.3), shade: rnd(0.85, 1.05) };
+  layout.peaks.push(p);
+  layout.caps.push(p);
+}
+// Ferries and sailboats on the Sound, clear of the route.
+for (let i = 0; i < 3; i++) layout.ferries.push({ x: (i % 2 ? 1 : -1) * rnd(5, 16), z: -rnd(8, SOUND - 14), rot: rnd(-0.5, 0.5) + Math.PI / 2 });
+for (let i = 0; i < 7; i++) layout.boats.push({ x: (Math.random() < 0.5 ? -1 : 1) * rnd(3.5, 24), z: -rnd(4, SOUND - 8), rot: rnd(0, 3) });
+// The waterfront piers, reaching out from the seawall.
+for (const x of [-14.5, -9.5, -4.6, 4.6, 9.5, 14.5]) layout.piers.push({ x, len: rnd(5, 7.5) });
+
+// Downtown: narrow, uneven streets. Every fifth row is a cross street.
 const TINTS = [0xb9b2a6, 0x8f9aa6, 0x5f7f86, 0xc4ad8c, 0x9c6f5c, 0x6d7078, 0xd8d3c8];
+const CITY_FROM = SOUND + 2;
+const ROWS = Math.floor((CITY_END - CITY_FROM) / BLOCK);
+const rowZ = (gz) => -(CITY_FROM + (gz + 0.5) * BLOCK);
+const isCross = (gz) => gz % 5 === 3;
+// Landmarks get their own lots: [x, u, clear radius].
+const NEEDLE = [-4.9, 92]; // close by on the left
+const SPHERES = [1.8, 128]; // and the Spheres on the right, after the dog-leg
+const SMITH = [5.6, 82];
+const COLUMBIA = [6.6, 140];
+const lots = [[...NEEDLE, 3.2], [...SMITH, 1.6], [...COLUMBIA, 2.2], [...SPHERES, 3.6]];
 for (let gx = -15; gx <= 15; gx++) {
-  for (let gz = 0; gz < Math.floor(SEG / BLOCK); gz++) {
-    const x = gx * BLOCK;
-    const zc = -SEG - (gz + 0.5) * BLOCK;
-    const gap = Math.abs(x - valleyX(-zc)); // distance from the route at this point
-    if (gap < 2.3) continue; // the boulevard, and the way into and out of it
-    const flank = gap < 4.4; // the walls of the canyon: always there, always tall
-    if (!flank && Math.random() < 0.12) continue; // a plaza
-    const h = flank ? rnd(5, 9.5) : Math.random() < 0.2 ? rnd(4, 8.5) : rnd(0.8, 3.6);
-    const t = { x: x + rnd(-0.1, 0.1), z: zc, h, w: rnd(1.2, 1.7), d: rnd(1.3, 2.1), tint: TINTS[Math.floor(Math.random() * TINTS.length)], shade: rnd(0.8, 1.1) };
+  for (let gz = 0; gz < ROWS; gz++) {
+    if (isCross(gz)) continue;
+    const x = gx * BLOCK + rnd(-0.25, 0.25);
+    const z = rowZ(gz) + rnd(-0.2, 0.2);
+    const gap = Math.abs(x - pathX(-z)); // distance from the route at this point
+    if (gap < 1.85) continue; // the street being flown
+    if (lots.some(([lx, lu, r]) => Math.hypot(x - lx, -z - lu) < r)) continue;
+    const flank = gap < 3.6; // what lines it: mostly tall, never regular
+    if (!flank && Math.random() < 0.1) continue; // a plaza
+    const edge = Math.min(1, (-z - CITY_FROM) / 14, (CITY_END - -z) / 10); // low-rise at the water's edge
+    const h = (flank ? (Math.random() < 0.25 ? rnd(2.2, 4) : rnd(4.5, 10)) : Math.random() < 0.2 ? rnd(4, 8.5) : rnd(0.8, 3.6)) * (0.35 + 0.65 * edge);
+    const t = { x, z, h, w: flank ? rnd(0.9, 1.25) : rnd(1.1, 1.8), d: rnd(1.2, 2.2), tint: TINTS[Math.floor(Math.random() * TINTS.length)], shade: rnd(0.8, 1.1) };
     layout.towers.push(t);
-    // Tall ones step in towards the top, and some carry a mast with a beacon.
     if (h > 4 && Math.random() < 0.7) {
       const th = h * rnd(0.15, 0.35);
       layout.tiers.push({ ...t, y: h, h: th, w: t.w * rnd(0.5, 0.75), d: t.d * rnd(0.5, 0.75) });
-      if (Math.random() < 0.5) layout.spires.push({ x: t.x, z: t.z, y: h + th, h: rnd(0.8, 2.2) });
+      if (Math.random() < 0.4) layout.spires.push({ x: t.x, z: t.z, y: h + th, h: rnd(0.8, 2) });
     }
   }
 }
+// Columbia Center: the tall dark one. Smith Tower: white, with its pyramid.
+layout.towers.push({ x: COLUMBIA[0], z: -COLUMBIA[1], h: 13.5, w: 2.1, d: 2.1, tint: 0x3a3f48, shade: 1 });
+layout.tiers.push({ x: COLUMBIA[0] + 0.2, z: -COLUMBIA[1], y: 13.5, h: 1.6, w: 1.5, d: 1.7, tint: 0x3a3f48, shade: 1 });
+layout.towers.push({ x: SMITH[0], z: -SMITH[1], h: 3.2, w: 2.0, d: 1.7, tint: 0xe9e4d8, shade: 1 });
+layout.tiers.push({ x: SMITH[0], z: -SMITH[1], y: 3.2, h: 3.4, w: 0.95, d: 0.95, tint: 0xe9e4d8, shade: 1 });
 
-// Traffic on the boulevard: two lanes each way, wrapping within the city's length.
+// Traffic: one lane each way on the street being flown, on the cross streets, and
+// on the floating bridge. Cars shrink away at the ends of their run.
 const PAINT = [0xd94b3d, 0xf2c230, 0xf1efe9, 0x2f6fb0, 0x1f1f22, 0x7bbf6a, 0xe8873a];
-for (let i = 0; i < 46; i++) {
-  const lane = Math.floor(Math.random() * 4); // 0,1 towards the sea; 2,3 away from it
-  const away = lane >= 2;
-  layout.cars.push({
-    lane: (away ? 1 : -1) * (0.45 + (lane % 2) * 0.75),
-    u: rnd(0, SEG),
-    v: (away ? 1 : -1) * rnd(7, 13),
-    paint: PAINT[Math.floor(Math.random() * PAINT.length)],
-    len: rnd(0.8, 1.15),
-  });
+const pick = () => PAINT[Math.floor(Math.random() * PAINT.length)];
+const RUN = CITY_END - CITY_FROM;
+for (let i = 0; i < 16; i++) {
+  const away = Math.random() < 0.5;
+  layout.cars.push({ lane: away ? 0.36 : -0.36, u: rnd(0, RUN), v: (away ? 1 : -1) * rnd(6, 11), paint: pick(), len: rnd(0.7, 0.95) });
 }
+const crossRow = (z, y, n) => {
+  for (let i = 0; i < n; i++) {
+    const east = Math.random() < 0.5;
+    layout.cars.push({ cross: true, y, z: z + (east ? 0.36 : -0.36), x: rnd(-HALF, HALF), v: (east ? 1 : -1) * rnd(5, 10), paint: pick(), len: rnd(0.7, 0.95) });
+  }
+};
+for (let gz = 0; gz < ROWS; gz++) if (isCross(gz)) crossRow(rowZ(gz), 0.13, 7);
+crossRow(-BRIDGE_U, 0.5, 14);
 
-// Ocean: z from -2*SEG to -3*SEG. A few boats; the swell is animated below.
-for (let i = 0; i < 9; i++) {
-  const u = 2 * SEG + rnd(4, SEG - 4);
+// Evergreens: thick on the lake's far shore and through the foothills, thinning at the coast.
+for (let i = 0; i < 1500; i++) {
+  const u = rnd(LAKE_END + 0.5, PERIOD - 1);
+  const thin = u > PERIOD - 14 ? (PERIOD - u) / 14 : 1;
+  if (Math.random() > thin) continue;
+  layout.trees.push({ x: rnd(-HALF, HALF), z: -u, s: rnd(0.9, 2.1) });
+}
+// A few along the city's lake shore, and on Mercer Island's worth of green by the bridge.
+for (let i = 0; i < 60; i++) layout.trees.push({ x: rnd(-HALF, HALF), z: -rnd(CITY_END - 1.5, CITY_END + 0.5), s: rnd(0.8, 1.5) });
+
+// Cascades: foothills first, then peaks that wall in the valley, easing off towards the coast.
+for (let i = 0; i < 260; i++) {
+  const u = rnd(VALLEY_FROM - 6, PERIOD - 6);
+  const big = ease(VALLEY_FROM - 6, VALLEY_FROM + 22, u) * (1 - ease(PERIOD - 34, PERIOD - 6, u));
   const side = Math.random() < 0.5 ? -1 : 1;
-  layout.boats.push({ x: valleyX(u) + side * rnd(3, HALF * 0.7), z: -u, rot: rnd(-0.5, 0.5) });
+  const off = Math.random() < 0.55 ? rnd(4.2, 9) : rnd(9, HALF);
+  const h = (off < 9 ? rnd(4.5, 8.5) : rnd(2.5, 7.5)) * (0.25 + 0.75 * big);
+  const p = { x: pathX(u) + side * off, z: -u, h, r: Math.min(h * rnd(0.5, 0.75), off - 2.3), rot: rnd(0, 6.3), shade: rnd(0.8, 1.1) };
+  layout.peaks.push(p);
+  if (h > 5) layout.caps.push(p);
 }
+const RAINIER = { x: 31, z: -262, h: 25, r: 21 };
 
+/* ---------- geometry and materials ---------- */
+
+const flat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true, ...extra });
 const geo = {
-  peak: new THREE.ConeGeometry(1, 1, 6),
-  tree: new THREE.ConeGeometry(0.16, 0.55, 5),
+  cone: new THREE.ConeGeometry(1, 1, 6),
+  big: new THREE.ConeGeometry(1, 1, 11),
+  tree: new THREE.ConeGeometry(0.17, 0.62, 5),
   box: new THREE.BoxGeometry(1, 1, 1),
-  plane: new THREE.PlaneGeometry(WIDE * 2, SEG),
-  sea: new THREE.PlaneGeometry(WIDE * 2, SEG, 150, 56).rotateX(-Math.PI / 2),
+  sea: new THREE.PlaneGeometry(WIDE * 2, SOUND + 2, 150, 58).rotateX(-Math.PI / 2),
 };
 const mats = {
-  rock: flat(0x6f7568), snow: flat(0xf1efe9), tree: flat(0x3f5a40), grass: flat(0x56664a),
-  street: flat(0x2f2e2c), mast: flat(0x8d8a84), beacon: new THREE.MeshBasicMaterial({ color: 0xff4a3a }), car: flat(0xffffff, { roughness: 0.5 }),
-  sea: flat(0x2f6f8f, { roughness: 0.3, metalness: 0.25 }), boat: flat(0xf1efe9),
+  rock: flat(0x6b7370), snow: flat(0xf1efe9), tree: flat(0x2f4f3a), grass: flat(0x4e6048),
+  street: flat(0x2f2e2c), mast: flat(0x8d8a84), beacon: new THREE.MeshBasicMaterial({ color: 0xff4a3a }),
+  car: flat(0xffffff, { roughness: 0.5 }), sea: flat(0x2f6a86, { roughness: 0.3, metalness: 0.25 }),
+  lake: new THREE.MeshStandardMaterial({ color: 0x3b7f97, roughness: 0.22, metalness: 0.3 }),
+  white: flat(0xf1efe9, { roughness: 0.6 }), green: flat(0x1f6b4a), wood: flat(0x6b5440), deck: flat(0x8f8d88),
+  glow: new THREE.MeshBasicMaterial({ color: 0xffd9a0 }),
 };
 // Tower walls carry a grid of windows, some lit; roofs are plain.
 function windows() {
@@ -149,8 +210,8 @@ function windows() {
   return tex;
 }
 const wall = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, emissive: 0xffffff, emissiveMap: windows(), emissiveIntensity: 0.85 });
-const roof = flat(0x77736c);
-mats.tower = [wall, wall, roof, roof, wall, wall]; // +x, -x, +y, -y, +z, -z
+mats.tower = [wall, wall, flat(0x77736c), flat(0x77736c), wall, wall]; // +x, -x, +y, -y, +z, -z
+
 const M = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
 const E = new THREE.Euler();
@@ -165,35 +226,138 @@ const instanced = (parent, g, mat, items, place, colour) => {
     if (colour) im.setColorAt(i, colour(it));
   });
   parent.add(im);
+  return im;
 };
-const ground = (parent, mat, k) => {
-  const g = new THREE.Mesh(geo.plane, mat);
+const part = (parent, g, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+  const m = new THREE.Mesh(g, mat);
+  m.position.set(x, y, z);
+  m.scale.set(sx, sy, sz);
+  parent.add(m);
+  return m;
+};
+const ground = (parent, mat, u0, u1, y = 0) => {
+  const g = part(parent, new THREE.PlaneGeometry(WIDE * 2, u1 - u0), mat, 0, y, -(u0 + u1) / 2);
   g.rotation.x = -Math.PI / 2;
-  g.position.set(0, 0, -(k + 0.5) * SEG);
-  parent.add(g);
 };
+// A snow cap is the top `f` of its cone, fractionally larger so it sits proud.
+const cap = (p, f) => { P.set(p.x, p.h * (1 - f / 2) + 0.01, p.z); E.set(0, p.rot ?? 0, 0); S.set(p.r * f * 1.03, p.h * f, p.r * f * 1.03); };
+
+function spaceNeedle() {
+  const g = new THREE.Group();
+  const cyl = (rt, rb, h, y, mat = mats.white, seg = 14) => part(g, new THREE.CylinderGeometry(rt, rb, h, seg), mat, 0, y + h / 2, 0);
+  cyl(0.2, 0.95, 5.2, 0); // the legs, pinched at the waist
+  cyl(0.34, 0.2, 3.6, 5.2); // and flaring again towards the top
+  cyl(1.75, 0.55, 0.42, 8.8); // underside of the saucer
+  cyl(1.9, 1.9, 0.12, 9.22); // the halo
+  cyl(1.55, 1.75, 0.3, 9.34, mats.glow); // the lit observation deck
+  cyl(0.55, 1.6, 0.42, 9.64); // the roof
+  cyl(0.05, 0.12, 1.9, 10.06, mats.mast, 6);
+  part(g, geo.box, mats.beacon, 0, 12.0, 0, 0.14, 0.14, 0.14);
+  return g;
+}
+// The Spheres: three glass domes of pentagonal panels, lit from inside, in a row.
+function spheres() {
+  const g = new THREE.Group();
+  const glass = new THREE.MeshStandardMaterial({ color: 0x9fd6cf, roughness: 0.15, metalness: 0.2, flatShading: true, emissive: 0x6fae7a, emissiveIntensity: 0.45, transparent: true, opacity: 0.9 });
+  const frame = new THREE.LineBasicMaterial({ color: 0xf1efe9 });
+  for (const [z, r] of [[-2.1, 1.15], [0, 1.6], [2.1, 1.15]]) {
+    const ball = new THREE.IcosahedronGeometry(r, 1);
+    part(g, ball, glass, 0, r * 0.62, z);
+    const ribs = new THREE.LineSegments(new THREE.EdgesGeometry(ball), frame);
+    ribs.position.set(0, r * 0.62, z);
+    g.add(ribs);
+    part(g, new THREE.ConeGeometry(0.28, 0.9, 5), mats.tree, 0, 0.45, z); // the plants inside
+  }
+  return g;
+}
+function greatWheel() {
+  const g = new THREE.Group();
+  const R = 2.3;
+  const wheel = new THREE.Group();
+  wheel.position.y = R + 0.9;
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.06, 6, 36), mats.white));
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI;
+    part(wheel, geo.box, mats.white, 0, 0, 0, 2 * R, 0.035, 0.035).rotation.z = a;
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    part(wheel, geo.box, mats.glow, Math.cos(a) * R, Math.sin(a) * R, 0, 0.22, 0.22, 0.22);
+  }
+  g.add(wheel);
+  for (const s of [-1, 1]) part(g, geo.box, mats.white, 0, (R + 0.9) / 2, s * 0.45, 0.1, R + 0.9, 0.1).rotation.x = s * 0.14;
+  g.userData.wheel = wheel;
+  return g;
+}
+
 const traffic = []; // each tile's cars, moved every frame
+const wheels = []; // each tile's Great Wheel
 function buildTile() {
   const tile = new THREE.Group();
-  ground(tile, mats.grass, 0);
-  ground(tile, mats.street, 1);
-  const sea = new THREE.Mesh(geo.sea, mats.sea); // one shared surface, animated once per frame
-  sea.position.set(0, 0, -2.5 * SEG);
-  tile.add(sea);
-  instanced(tile, geo.peak, mats.rock, layout.peaks, (p) => { P.set(p.x, p.h / 2, p.z); E.set(0, p.rot, 0); S.set(p.r, p.h, p.r); }, (p) => C.set(0xffffff).multiplyScalar(p.shade));
-  instanced(tile, geo.peak, mats.snow, layout.caps, (p) => { P.set(p.x, p.h * 0.86, p.z); E.set(0, p.rot, 0); S.set(p.r * 0.3, p.h * 0.3, p.r * 0.3); });
-  instanced(tile, geo.tree, mats.tree, layout.trees, (t) => { P.set(t.x, 0.27 * t.s, t.z); E.set(0, 0, 0); S.setScalar(t.s); });
+  // Water and land.
+  part(tile, geo.sea, mats.sea, 0, 0, -(SOUND + 2) / 2 + 1);
+  ground(tile, mats.street, SOUND, CITY_END);
+  ground(tile, mats.lake, CITY_END, LAKE_END, 0.02);
+  ground(tile, mats.grass, LAKE_END, PERIOD);
+  ground(tile, mats.grass, -3, 1.2, 0.03); // the beach the forest comes down to
+
+  // The Sound.
+  for (const f of layout.ferries) {
+    const ferry = new THREE.Group();
+    ferry.position.set(f.x, 0.1, f.z);
+    ferry.rotation.y = f.rot;
+    part(ferry, geo.box, mats.white, 0, 0.3, 0, 4.4, 0.6, 1.3);
+    part(ferry, geo.box, mats.green, 0, 0.62, 0, 4.45, 0.09, 1.34); // Washington State Ferries green
+    part(ferry, geo.box, mats.white, 0, 0.9, 0, 3.2, 0.46, 1.05);
+    part(ferry, geo.box, mats.glow, 0, 0.9, 0, 2.9, 0.12, 1.07);
+    for (const s of [-1, 1]) part(ferry, geo.box, mats.white, s * 1.1, 1.3, 0, 0.5, 0.34, 0.5);
+    tile.add(ferry);
+  }
+  instanced(tile, geo.box, mats.white, layout.boats, (b) => { P.set(b.x, 0.16, b.z); E.set(0, b.rot, 0); S.set(0.34, 0.3, 1.2); });
+  instanced(tile, geo.cone, mats.white, layout.boats, (b) => { P.set(b.x, 0.95, b.z); E.set(0, b.rot, 0); S.set(0.05, 1.5, 0.42); }); // sails
+
+  // The waterfront.
+  instanced(tile, geo.box, mats.wood, layout.piers, (p) => { P.set(p.x, 0.16, -(SOUND - p.len / 2 + 0.5)); E.set(0, 0, 0); S.set(1.7, 0.32, p.len + 1); });
+  instanced(tile, geo.box, mats.deck, layout.piers.filter((p) => p.x !== 9.5), (p) => { P.set(p.x, 0.62, -(SOUND - p.len / 2 + 1)); E.set(0, 0, 0); S.set(1.2, 0.6, p.len * 0.6); });
+  const wheel = greatWheel();
+  wheel.position.set(9.5, 0.3, -(SOUND - 4.2));
+  wheel.rotation.y = Math.PI / 2; // facing along the shore, as the real one does
+  tile.add(wheel);
+  wheels.push(wheel.userData.wheel);
+
+  // Downtown.
   const block = (t) => { P.set(t.x, (t.y ?? 0) + t.h / 2, t.z); E.set(0, 0, 0); S.set(t.w, t.h, t.d); };
-  const paint = (t) => C.set(t.tint).multiplyScalar(t.shade);
-  instanced(tile, geo.box, mats.tower, layout.towers, block, paint);
-  instanced(tile, geo.box, mats.tower, layout.tiers, block, paint);
+  const tintOf = (t) => C.set(t.tint).multiplyScalar(t.shade);
+  instanced(tile, geo.box, mats.tower, layout.towers, block, tintOf);
+  instanced(tile, geo.box, mats.tower, layout.tiers, block, tintOf);
   instanced(tile, geo.box, mats.mast, layout.spires, (p) => { P.set(p.x, p.y + p.h / 2, p.z); E.set(0, 0, 0); S.set(0.05, p.h, 0.05); });
   instanced(tile, geo.box, mats.beacon, layout.spires, (p) => { P.set(p.x, p.y + p.h, p.z); E.set(0, 0, 0); S.setScalar(0.13); });
+  const needle = spaceNeedle();
+  needle.position.set(NEEDLE[0], 0, -NEEDLE[1]);
+  tile.add(needle);
+  const domes = spheres();
+  domes.position.set(SPHERES[0], 0, -SPHERES[1]);
+  tile.add(domes);
+  const pyramid = part(tile, new THREE.ConeGeometry(0.72, 1.5, 4), mats.white, SMITH[0], 6.6 + 0.75, -SMITH[1]);
+  pyramid.rotation.y = Math.PI / 4;
   const cars = new THREE.InstancedMesh(geo.box, mats.car, layout.cars.length);
   layout.cars.forEach((c, i) => cars.setColorAt(i, C.set(c.paint)));
   tile.add(cars);
   traffic.push(cars);
-  instanced(tile, geo.box, mats.boat, layout.boats, (b) => { P.set(b.x, 0.2, b.z); E.set(0, b.rot, 0); S.set(0.5, 0.4, 1.5); });
+
+  // Lake Washington and its floating bridge.
+  part(tile, geo.box, mats.deck, 0, 0.26, -BRIDGE_U, WIDE * 2, 0.3, 1.7);
+  part(tile, geo.box, mats.white, 0, 0.1, -BRIDGE_U, WIDE * 2, 0.16, 2.3); // pontoons
+
+  // Forest and mountains.
+  instanced(tile, geo.tree, mats.tree, layout.trees, (t) => { P.set(t.x, 0.31 * t.s, t.z); E.set(0, 0, 0); S.setScalar(t.s); });
+  instanced(tile, geo.tree, mats.tree, layout.trees, (t) => { P.set(t.x, 0.62 * t.s, t.z); E.set(0, 0, 0); S.setScalar(t.s * 0.72); }); // second tier
+  instanced(tile, geo.cone, mats.rock, layout.peaks, (p) => { P.set(p.x, p.h / 2, p.z); E.set(0, p.rot, 0); S.set(p.r, p.h, p.r); }, (p) => C.set(0xffffff).multiplyScalar(p.shade));
+  instanced(tile, geo.cone, mats.snow, layout.caps, (p) => cap(p, 0.3));
+  // Rainier: alone, far bigger than anything near it, snow most of the way down.
+  part(tile, geo.big, mats.rock, RAINIER.x, RAINIER.h / 2, RAINIER.z, RAINIER.r, RAINIER.h, RAINIER.r);
+  const f = 0.62;
+  part(tile, geo.big, mats.snow, RAINIER.x, RAINIER.h * (1 - f / 2) + 0.02, RAINIER.z, RAINIER.r * f * 1.03, RAINIER.h * f, RAINIER.r * f * 1.03);
   return tile;
 }
 const field = new THREE.Group();
@@ -204,54 +368,49 @@ for (let k = -1; k <= 1; k++) {
   field.add(tile);
 }
 
-// Cars drive along the boulevard, following its line, and wrap at the city limits.
+/* ---------- things that move ---------- */
+
 function drive(dt) {
-  for (const c of layout.cars) c.u = (((c.u + c.v * dt) % SEG) + SEG) % SEG;
   layout.cars.forEach((c, i) => {
-    const u = SEG + c.u;
-    P.set(valleyX(u) + c.lane, 0.13, -u);
-    S.set(0.42, 0.26, c.len);
+    let k;
+    if (c.cross) {
+      c.x = ((((c.x + c.v * dt + HALF) % (2 * HALF)) + 2 * HALF) % (2 * HALF)) - HALF;
+      k = Math.min(1, (HALF - Math.abs(c.x)) / 3);
+      P.set(c.x, c.y, c.z);
+      S.set(c.len * k, 0.26 * k, 0.4 * k);
+    } else {
+      c.u = (((c.u + c.v * dt) % RUN) + RUN) % RUN;
+      k = Math.min(1, c.u / 4, (RUN - c.u) / 4);
+      const u = CITY_FROM + c.u;
+      P.set(pathX(u) + c.lane, 0.13, -u);
+      S.set(0.4 * k, 0.26 * k, c.len * k);
+    }
     M.compose(P, Q.identity(), S);
     for (const cars of traffic) cars.setMatrixAt(i, M);
   });
   for (const cars of traffic) cars.instanceMatrix.needsUpdate = true;
 }
 
-// The swell: a few crossing wave trains. The pattern repeats across the surface's
-// own length, so the three copies meet without a seam.
+// The swell on the Sound: a few crossing wave trains, flattening out at the seawall.
 const seaPos = geo.sea.attributes.position;
-const K = (Math.PI * 2) / SEG;
+const seaLen = SOUND + 2;
 function swell(t) {
   for (let i = 0; i < seaPos.count; i++) {
     const x = seaPos.getX(i);
     const z = seaPos.getZ(i);
-    seaPos.setY(i, 0.2 * Math.sin(z * K * 9 + t * 2.6) + 0.13 * Math.sin(x * 0.55 + z * K * 5 - t * 1.9) + 0.08 * Math.sin(x * 0.95 - z * K * 3 - t * 3.1));
+    const calm = Math.min(1, (z + seaLen / 2) / 8, (seaLen / 2 - z) / 5); // still at both shores
+    seaPos.setY(i, Math.max(0, calm) * (0.2 * Math.sin(z * 0.82 + t * 2.6) + 0.13 * Math.sin(x * 0.55 + z * 0.45 - t * 1.9) + 0.08 * Math.sin(x * 0.95 - z * 0.27 - t * 3.1)));
   }
   seaPos.needsUpdate = true;
   geo.sea.computeVertexNormals();
 }
 
-// How high Poppy flies along the repeat: through the valley below the peaks, up
-// and over the city, then down to skim the waves.
-const smooth = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const VALLEY = 2.3, CITY = 3.0, SEA = 1.1; // the city is flown below the rooftops
-const altitude = (v) => {
-  const u = wrap(v);
-  return VALLEY + (CITY - VALLEY) * smooth(SEG - 18, SEG + 14, u) - (CITY - SEA) * smooth(2 * SEG - 22, 2 * SEG + 30, u) + (VALLEY - SEA) * smooth(3 * SEG - 30, 3 * SEG, u) ;
-};
-
-// Speed lines in the air around the drone.
+// Drizzle and speed, in one: streaks in the air around the drone.
 const LINES = 90;
 const streak = new Float32Array(LINES * 6);
 const lines = [];
 for (let i = 0; i < LINES; i++) {
-  lines.push({
-    x: (Math.random() - 0.5) * 9,
-    y: -1.4 + Math.random() * 3,
-    z: (Math.random() - 0.5) * 30,
-    len: 0.5 + Math.random() * 1.6,
-    v: 0.8 + Math.random() * 0.7,
-  });
+  lines.push({ x: (Math.random() - 0.5) * 9, y: -1.4 + Math.random() * 3, z: (Math.random() - 0.5) * 30, len: 0.5 + Math.random() * 1.6, v: 0.8 + Math.random() * 0.7 });
 }
 const streakGeo = new THREE.BufferGeometry();
 streakGeo.setAttribute('position', new THREE.BufferAttribute(streak, 3));
@@ -262,13 +421,14 @@ const poppy = createPoppy(0x2fb574);
 const drone = new THREE.Group();
 drone.add(poppy.group);
 poppy.group.position.y = -poppy.height / 2;
+drone.rotation.order = 'YXZ';
 scene.add(drone);
 
-// Seen from behind and to one side, so the rows rush towards the viewer. The
-// camera aims well below the drone, which leaves the lower half for the text.
-const EYE = new THREE.Vector3(1.2, 0.3, 3.1); // relative to the drone
+// Seen from behind and a little to one side, looking ahead more than down.
+const EYE = new THREE.Vector3(0.85, 0.3, 3.2); // relative to the drone
 const AIM = new THREE.Vector3(0, -0.42, -0.9);
 let back = 1;
+
 // Motion blur: each frame is blended over a fading copy of the ones before it, so the
 // ground, which moves a long way per frame, smears, and the drone, which barely moves, stays sharp.
 let composer = null;
@@ -289,32 +449,34 @@ stage.onResize = (w, h) => {
 };
 stage.onResize(stage.width, stage.height);
 
-const at = new THREE.Vector3();
 const look = new THREE.Vector3();
-let travelled = 0;
+const att = { yaw: 0, pitch: -0.4, roll: 0 };
+let travelled = SOUND - 55; // start out over the water, with the skyline coming up
 stage.onFrame = (dt, t) => {
   const v = reducedMotion ? 0 : SPEED;
   travelled = (travelled + v * dt) % PERIOD;
   field.position.z = travelled;
-
   swell(t);
   drive(reducedMotion ? 0 : dt);
+  for (const w of wheels) w.rotation.z = t * 0.25;
 
-  // Where the drone is: on the path, at the height the terrain below calls for.
+  // Where the drone is: on the route, at the height the ground below calls for.
   const alt = altitude(travelled);
-  const x = valleyX(travelled);
-  const slope = (valleyX(travelled + 1.5) - valleyX(travelled - 1.5)) / 3; // which way the path heads
-  const curve = (valleyX(travelled + 3) - 2 * x + valleyX(travelled - 3)) / 9; // how hard it is turning
-  const climb = (altitude(travelled + 1.5) - altitude(travelled - 1.5)) / 3;
-  at.set(x + Math.sin(t * 1.7) * 0.04, alt + Math.sin(t * 2.9) * 0.03, Math.sin(t * 1.1) * 0.05);
-  drone.position.copy(at);
-  drone.rotation.order = 'YXZ';
-  drone.rotation.y = -Math.atan(slope); // nose along the path
-  drone.rotation.x = -0.42 + climb * 0.35 + Math.sin(t * 3.3) * 0.02; // nose up in the climb, further down in the dive
-  drone.rotation.z = THREE.MathUtils.clamp(-curve * 11, -0.45, 0.45) + Math.sin(t * 2.1) * 0.04; // bank into each turn
+  const x = pathX(travelled);
+  // Attitude is read off a long stretch of the route and then eased towards, so
+  // the drone rolls into a turn and out of it rather than snapping.
+  const slope = (pathX(travelled + 5) - pathX(travelled - 5)) / 10; // which way the route heads
+  const curve = (pathX(travelled + 9) - 2 * x + pathX(travelled - 9)) / 81; // how hard it is turning
+  const climb = (altitude(travelled + 5) - altitude(travelled - 5)) / 10;
+  const k = 1 - Math.exp(-dt * 2.2);
+  att.yaw += (-Math.atan(slope) - att.yaw) * k;
+  att.pitch += (-0.4 + climb * 0.3 - att.pitch) * k;
+  att.roll += (THREE.MathUtils.clamp(-curve * 11, -0.4, 0.4) - att.roll) * k;
+  drone.position.set(x, alt + Math.sin(t * 0.9) * 0.03, 0);
+  drone.rotation.set(att.pitch, att.yaw, att.roll + Math.sin(t * 0.7) * 0.015);
 
-  // The camera rides along behind and to one side.
-  look.set(x, alt, 0).add(AIM); // locked to the drone, so it stays centred and sharp
+  // The camera rides along, locked to the drone so it stays centred and sharp.
+  look.set(x, alt, 0).add(AIM);
   camera.position.copy(look).addScaledVector(EYE.clone().sub(AIM), back);
   camera.lookAt(look);
 
@@ -325,6 +487,5 @@ stage.onFrame = (dt, t) => {
     streak.set([x + l.x, alt + l.y, l.z, x + l.x, alt + l.y, l.z + l.len], i * 6);
   }
   streakGeo.attributes.position.needsUpdate = true;
-
   poppy.spin(dt, reducedMotion ? 0 : 1);
 };
