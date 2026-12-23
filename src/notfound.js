@@ -77,7 +77,7 @@ const STREET_END = 104; // the street being flown stops here; from then on it is
 const altitude = (v) => {
   const u = wrap(v);
   return (
-    LOW + (STREET - LOW) * ease(SOUND - 10, SOUND + 14, u) + (OVER - STREET) * ease(STREET_END - 14, STREET_END + 8, u) + (LAKE - OVER) * ease(CITY_END - 16, CITY_END + 20, u) +
+    LOW + (STREET - LOW) * ease(SOUND - 10, SOUND + 14, u) + (OVER - STREET) * ease(STREET_END - 34, STREET_END + 18, u) + (LAKE - OVER) * ease(CITY_END - 22, CITY_END + 26, u) +
     (VALLEY - LAKE) * ease(LAKE_END - 4, LAKE_END + 18, u) + (LOW - VALLEY) * ease(PERIOD - 28, PERIOD, u)
   );
 };
