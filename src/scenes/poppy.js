@@ -9,7 +9,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
  * batteries, GPS, payload) sits at 45 deg to them, so the model is built in a body frame
  * u (right), v (forward), z (up) with the airframe turned 45 deg inside it.
  *   overall            1289 across the prop tips x 384 tall (feet at -292, GPS tops at +92)
- *   arms               4 square carbon tubes, 20 x 20 x 498, axis at -27, laid out as a
+ *   arms               4 round carbon tubes, 20 dia x 498, axis at -27, laid out as a
  *                      pinwheel: each tube is offset 100 from centre and runs from 83 behind
  *                      the hub centre out to 415
  *   motors             one per arm at 378 along / 100 across (782 diagonal), 62 dia x 13 can,
@@ -67,7 +67,7 @@ function carbonWeave() {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(25, 1);
+  tex.repeat.set(3, 25); // around the 63 mm circumference, along the 498 mm length
   tex.anisotropy = 8;
   return tex;
 }
@@ -86,11 +86,13 @@ export function createPoppy(accentColour = ACCENT) {
 
   const shell = new THREE.MeshStandardMaterial({ color: 0xf2f0ec, roughness: 0.55, metalness: 0.05 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x2c2b29, roughness: 0.5, metalness: 0.3 });
-  // The arm tubes: a 2x2 twill weave, drawn once and tiled along each 498 x 20 face.
+  // The arm tubes: a 2x2 twill weave, drawn once and wrapped around each round tube.
   const carbon = new THREE.MeshStandardMaterial({ color: 0xffffff, map: carbonWeave(), roughness: 0.3, metalness: 0.45 });
   const plateMat = new THREE.MeshStandardMaterial({ color: 0x302f2d, roughness: 0.45, metalness: 0.3 });
   const alloy = new THREE.MeshStandardMaterial({ color: 0xb4b2ad, roughness: 0.35, metalness: 0.7 });
   const accent = new THREE.MeshStandardMaterial({ color: accentColour, roughness: 0.45 });
+  const tubeGeo = new THREE.CylinderGeometry(10, 10, 498, 24); // round carbon tube, 20 dia
+  const bandGeo = new THREE.CylinderGeometry(10.9, 10.9, 26, 24);
   const glass = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.1, metalness: 0.8 });
   const bladeMat = new THREE.MeshStandardMaterial({ color: 0x2c2b29, roughness: 0.32, metalness: 0.35, side: THREE.DoubleSide });
   const discMat = new THREE.MeshBasicMaterial({ color: 0x2c2b29, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
@@ -154,10 +156,17 @@ export function createPoppy(accentColour = ACCENT) {
   for (const s of [-1, 1]) rbox(cad, dark, 48, 171, 63, 4, s * 24.6, 0, 31.5);
   box(cad, shell, 99.5, 26, 64.5, 0, 0, 31.5);
 
-  // GPS stand: two posts up to a deck carrying the two RTK pucks, fore and aft.
-  for (const u of [-111, -69]) cyl(cad, alloy, 4, 77, u, 0, 38.5, 10);
-  rbox(cad, dark, 85, 158, 6, 2.5, -95, 0, 79);
-  for (const s of [-1, 1]) cyl(cad, shell, 27, 10, -90, s * 27, 87, 28);
+  // GPS stand: a printed arch (a leg at each end, a tray across the top) carrying the two
+  // RTK antennas fore and aft, clear of the batteries.
+  for (const s of [-1, 1]) {
+    rbox(cad, shell, 56, 7, 74, 3, -95, s * 72, 37); // leg
+    rbox(cad, shell, 56, 22, 6, 2.5, -95, s * 64, 3); // foot on the top plate
+  }
+  rbox(cad, shell, 85, 158, 7, 3.4, -95, 0, 77.5); // tray
+  for (const s of [-1, 1]) {
+    cyl(cad, dark, 25, 3, -95, s * 40, 82.5, 32); // antenna base
+    cyl(cad, plateMat, 23, 9, -95, s * 40, 87.5, 32, 20); // domed puck
+  }
 
   // Telemetry antennas hanging from the rear edge of the hub.
   for (const y of [-52, -67]) cyl(air, dark, 4.5, 125, -33, y, -99.5, 10);
@@ -229,8 +238,17 @@ export function createPoppy(accentColour = ACCENT) {
     const y = OFFSET;
 
     // Arm tube, from the far side of the hub out past the motor.
-    box(q, carbon, 498, 20, 20, 166, y, TUBE_Z);
-    if (front) box(q, accent, 26, 21.5, 21.5, 300, y, TUBE_Z);
+    const tube = new THREE.Mesh(tubeGeo, carbon);
+    tube.position.set(166, y, TUBE_Z);
+    tube.rotation.z = Math.PI / 2;
+    tube.castShadow = true;
+    q.add(tube);
+    if (front) {
+      const band = new THREE.Mesh(bandGeo, accent);
+      band.position.set(300, y, TUBE_Z);
+      band.rotation.z = Math.PI / 2;
+      q.add(band);
+    }
 
     // Printed clamp between the hub plates; this tube and the next one both pass through it.
     box(q, shell, 68, 72, 44, 84, 81, -27);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createStage, createHud, reducedMotion } from '../stage.js';
-import { createQuad } from '../quad.js';
+import { createPoppy } from './poppy.js';
 import { tint } from '../theme.js';
 
 const UV = 0x8a5cff;
@@ -125,8 +125,40 @@ export function initTurtles(canvas, { hudEl }) {
   }
 
   // ---- Drone with the ultraviolet lamp -----------------------------------
-  const { quad, spin } = createQuad();
-  quad.scale.setScalar(2.4);
+  // The same airframe as BirdsEye's Poppy, with the camera payload swapped for a
+  // UV lamp and a camera, both aimed 45 degrees ahead.
+  const poppy = createPoppy(0xa44ee0);
+  {
+    const cad = poppy.payload.parent; // millimetres, z up, +y forward
+    const at = poppy.payload.position;
+    poppy.payload.visible = false;
+    const rig = new THREE.Group();
+    rig.position.set(at.x, 0, 0);
+    cad.add(rig);
+    const body = new THREE.MeshStandardMaterial({ color: 0x2c2b29, roughness: 0.5, metalness: 0.3 });
+    const lens = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.1, metalness: 0.8 });
+    const uv = new THREE.MeshBasicMaterial({ color: 0x9a5cff });
+    const aim = new THREE.Vector3(0, 1, -1).normalize();
+    const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), aim);
+    const add = (geo, mat, x, y, z, tilted) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      if (tilted) m.quaternion.copy(turn);
+      rig.add(m);
+      return m;
+    };
+    add(new THREE.BoxGeometry(110, 110, 30), body, 0, 0, -110); // mount under the payload plate
+    add(new THREE.CylinderGeometry(34, 26, 60, 20), body, -26, 26, -150, true); // lamp housing
+    add(new THREE.CylinderGeometry(30, 30, 3, 20), uv, -26, 26, -150, true).translateY(31); // UV LED face
+    add(new THREE.BoxGeometry(34, 34, 34), body, 38, 22, -144, true); // camera
+    add(new THREE.CylinderGeometry(11, 11, 8, 16), lens, 38, 22, -144, true).translateY(20);
+  }
+  const spin = poppy.spin;
+  poppy.group.scale.setScalar(1.3);
+  poppy.group.rotation.y = Math.PI; // nose towards the sea
+  poppy.group.position.y = -0.2;
+  const quad = new THREE.Group();
+  quad.add(poppy.group);
   scene.add(quad);
   // The lamp is aimed 45 degrees ahead of the drone, so the beam is a slanted
   // cone and the lit patch is an oval.
