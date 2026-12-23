@@ -19,7 +19,7 @@ export function createStage(canvas, { fov = 32, shadows = true } = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.01, 2000);
 
-  const stage = { renderer, scene, camera, canvas, onFrame: null, onResize: null, width: 1, height: 1 };
+  const stage = { renderer, scene, camera, canvas, onFrame: null, onResize: null, render: null, width: 1, height: 1 };
 
   function resize() {
     const w = Math.max(1, canvas.clientWidth);
@@ -45,7 +45,8 @@ export function createStage(canvas, { fov = 32, shadows = true } = {}) {
     last = now;
     resize();
     stage.onFrame?.(dt, now / 1000);
-    renderer.render(scene, camera);
+    if (stage.render) stage.render(dt);
+    else renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   }
   function kick() {

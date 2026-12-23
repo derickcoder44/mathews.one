@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>404 · Derick Mathews</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f6f5f2" />
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('theme'); } catch (e) {}
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+  </head>
+  <body>
+    <main class="lost">
+      <canvas id="lost-canvas" aria-label="The Poppy drone flying fast over mountains, a city and the sea, heading home"></canvas>
+      <div class="lost__text">
+        <p class="eyebrow"><span class="dot"></span>404</p>
+        <h1>RTH Mode Activated</h1>
+        <p>This page doesn&rsquo;t exist, so Poppy is flying back.</p>
+        <p class="links links--center"><a class="links__button" href="/">Home</a></p>
+      </div>
+    </main>
+    <script type="module" src="/src/notfound.js"></script>
+  </body>
+</html>

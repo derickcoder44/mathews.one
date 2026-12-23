@@ -58,7 +58,7 @@ export class SiteStack extends cdk.Stack {
         compress: true,
       },
       // A private bucket answers 403 for a missing object.
-      errorResponses: [403, 404].map((httpStatus) => ({ httpStatus, responseHttpStatus: 404, responsePagePath: '/index.html', ttl: cdk.Duration.minutes(5) })),
+      errorResponses: [403, 404].map((httpStatus) => ({ httpStatus, responseHttpStatus: 404, responsePagePath: '/404.html', ttl: cdk.Duration.minutes(5) })),
     });
 
     const target = route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(distribution));

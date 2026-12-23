@@ -7,7 +7,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
  * Dimensions measured off the CAD (millimetres, Z up, origin on top of the hub's upper plate).
  * The CAD's own X/Y run along the arms; everything on the centreline (flight controller,
  * batteries, GPS, payload) sits at 45 deg to them, so the model is built in a body frame
- * u (right), v (forward), z (up) with the airframe turned 45 deg inside it.
+ * u (right), v (forward), z (up) with the airframe turned 45 deg inside it. The end carrying
+ * the GPS antennas is the nose (per the owner; the CAD itself does not say).
  *   overall            1289 across the prop tips x 384 tall (feet at -292, GPS tops at +92)
  *   arms               4 round carbon tubes, 20 dia x 498, axis at -27, laid out as a
  *                      pinwheel: each tube is offset 100 from centre and runs from 83 behind
@@ -17,20 +18,21 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
  *   props              21 in (533 dia) two-blade, disc at +19
  *   hub                two 234 square plates (0 to -5 and -49 to -54), four 68 x 72 x 45 printed
  *                      clamps between them, each gripping two tubes
- *   batteries          two 49 x 171 x 63 packs side by side on the top plate
- *   GPS                two RTK pucks on a 85 x 158 deck at +77 to +92, on a stand 90 left of centre
+ *   batteries          two 49 x 171 x 63 packs lying across the top plate, one behind the other
+ *   GPS                two octagonal RTK modules flush in a 60 x 114 obround holder (+77 to +90),
+ *                      in a 64 x 118 printed tray on two flared 10.8 dia posts, 90 ahead of centre, side by side
  *   landing gear       a pair of tapered plates clamped either side of each arm at 249 along:
  *                      50 wide at the tube, 10 at the foot, 283 tall, 23 apart, slotted;
  *                      stance 536 across the diagonal, floor at -292
  *   payload plate      irregular 222 octagon at -95 to -87, on four standoffs under the hub
- *   payload case       170 across-flats octagon x 85 tall (-94 to -179), centred 52 right of centre
+ *   payload case       170 across-flats octagon x 85 tall (-94 to -179), centred 52 behind centre
  *   camera holder      150 across-flats octagon under the case, tapering over -189 to -214 to
  *                      92 across; its four cardinal faces carry the RGB cameras, each tilted
  *                      40.5 deg out from straight down (forward, back, left, right); the flat
  *                      underside has four more windows in a 44 mm square, looking straight down
- *   radar altimeter    79 x 108 x 20 box under the payload plate, 74 left of centre
- *   also               optical-flow sensor clamped on the front-right arm at 146 along,
- *                      two 125 long telemetry antennas hanging from the hub's rear edge
+ *   radar altimeter    108 x 79 x 20 box under the payload plate, 74 ahead of centre
+ *   also               optical-flow sensor clamped on the rear-right arm at 146 along,
+ *                      two 125 long telemetry antennas hanging from the hub's left edge
  *
  * The model is built in millimetres inside `cad`, which is rotated and scaled so the returned
  * group is in metres, Y up, feet on y = 0. Forward is -Z (body +v), right is +X (body +u).
@@ -42,7 +44,7 @@ const TUBE_Z = -27;
 const OFFSET = 100; // arm tube offset from the hub centre
 const MOTOR_X = 378;
 const LEG_X = 249;
-const PAYLOAD_U = 52;
+const PAYLOAD_AFT = 52; // payload centre behind the hub centre
 const CAM_TILT = THREE.MathUtils.degToRad(40.5);
 
 /** A tileable 2x2 twill carbon-fibre weave: one tile is four tows (20 mm) square. */
@@ -81,7 +83,7 @@ export function createPoppy(accentColour = ACCENT) {
   group.add(cad);
   // The airframe proper, in the CAD's arm-aligned axes.
   const air = new THREE.Group();
-  air.rotation.z = Math.PI / 4;
+  air.rotation.z = -Math.PI / 4;
   cad.add(air);
 
   const shell = new THREE.MeshStandardMaterial({ color: 0xf2f0ec, roughness: 0.55, metalness: 0.05 });
@@ -150,28 +152,135 @@ export function createPoppy(accentColour = ACCENT) {
   const hubPlate = extrude(rrect(234, 234, 5), 5);
   mesh(air, hubPlate, plateMat, 0, 0, -5);
   mesh(air, hubPlate, plateMat, 0, 0, -54);
-  box(cad, dark, 42, 92, 30, -6, 15, -34);
+  box(cad, dark, 92, 42, 30, 15, 6, -34);
 
-  // Batteries, strapped down side by side.
-  for (const s of [-1, 1]) rbox(cad, dark, 48, 171, 63, 4, s * 24.6, 0, 31.5);
-  box(cad, shell, 99.5, 26, 64.5, 0, 0, 31.5);
+  // Batteries, strapped down one behind the other, lying across the hub.
+  for (const s of [-1, 1]) rbox(cad, dark, 171, 48, 63, 4, 0, s * 24.6, 31.5);
+  box(cad, shell, 26, 99.5, 64.5, 0, 0, 31.5);
 
-  // GPS stand: a printed arch (a leg at each end, a tray across the top) carrying the two
-  // RTK antennas fore and aft, clear of the batteries.
-  for (const s of [-1, 1]) {
-    rbox(cad, shell, 56, 7, 74, 3, -95, s * 72, 37); // leg
-    rbox(cad, shell, 56, 22, 6, 2.5, -95, s * 64, 3); // foot on the top plate
+  // GPS stand: a printed obround tray (64 x 118, rim to +80.6) on two 10.8 dia posts 42 apart,
+  // each bolted down through its bore and flaring into the tray's underside with a 40 radius
+  // sweep that the tray's sides cut off flat. A 60 x 114 x 13 holder sits in the tray with the
+  // two octagonal RTK modules sunk flush into it side by side, their leads leaving aft.
+  // It stands at the nose; `stand` is its own frame, x running aft and y to the right.
+  {
+    const stand = new THREE.Group();
+    stand.position.set(0, 90, 0);
+    stand.rotation.z = -Math.PI / 2;
+    cad.add(stand);
+    const PU = 21; // posts fore and aft of the centre
+    const HL = 27; // half the straight run; the modules sit on the end-radius centres
+    const obround = (r, Ctor = THREE.Shape) => {
+      const o = new Ctor();
+      o.moveTo(-r, -HL);
+      o.absarc(0, -HL, r, Math.PI, Math.PI * 2);
+      o.lineTo(r, HL);
+      o.absarc(0, HL, r, 0, Math.PI);
+      o.closePath();
+      return o;
+    };
+    // Posts, with the first of the flare turned on the same profile (out to where the tray's
+    // sides start cutting it).
+    const flare = (r) => 34.6 + Math.sqrt(1600 - (45.4 - r) ** 2);
+    const post = [new THREE.Vector2(5.4, 0)];
+    for (let i = 0; i <= 8; i++) post.push(new THREE.Vector2(5.4 + 0.7 * i, flare(5.4 + 0.7 * i)));
+    const postGeo = new THREE.LatheGeometry(post, 28);
+    for (const s of [-1, 1]) mesh(stand, postGeo, shell, s * PU, 0, 0).rotation.x = Math.PI / 2;
+    // The rest of the underside: both flares merged, trimmed to the tray outline, plus the
+    // tray's outer wall up to its floor.
+    const R = 32;
+    const FLOOR_Z = 76.6;
+    const under = (u, v) => {
+      let z = 74.6;
+      for (const s of [-1, 1]) {
+        const r = Math.max(Math.hypot(u - s * PU, v), 10.6);
+        if (r < 45.4) z = Math.min(z, flare(r));
+      }
+      return z;
+    };
+    const NU = 40;
+    const NV = 108;
+    const pos = [];
+    const idx = [];
+    for (let j = 0; j <= NV; j++) {
+      const v = (HL + R) * ((2 * j) / NV - 1);
+      const half = Math.abs(v) <= HL ? R : Math.sqrt(Math.max(0, R * R - (Math.abs(v) - HL) ** 2));
+      for (let i = 0; i <= NU; i++) {
+        const u = half * ((2 * i) / NU - 1);
+        pos.push(u, v, under(u, v));
+      }
+    }
+    const W = NU + 1;
+    for (let j = 0; j < NV; j++) {
+      for (let i = 0; i < NU; i++) {
+        const a = j * W + i;
+        idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1);
+      }
+    }
+    for (const side of [0, NU]) {
+      const base = pos.length / 3;
+      for (let j = 0; j <= NV; j++) {
+        const k = (j * W + side) * 3;
+        pos.push(pos[k], pos[k + 1], pos[k + 2], pos[k], pos[k + 1], FLOOR_Z);
+      }
+      for (let j = 0; j < NV; j++) {
+        const a = base + 2 * j;
+        if (side) idx.push(a, a + 2, a + 1, a + 2, a + 3, a + 1);
+        else idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
+      }
+    }
+    const web = new THREE.BufferGeometry();
+    web.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    web.setIndex(idx);
+    web.computeVertexNormals();
+    mesh(stand, web, shell);
+    mesh(stand, extrude(obround(R - 0.5), 1), shell, 0, 0, FLOOR_Z - 1); // tray floor
+    const rim = obround(R);
+    rim.holes.push(obround(30.2, THREE.Path));
+    mesh(stand, extrude(rim, 4), shell, 0, 0, FLOOR_Z);
+
+    // Holder: an obround block with an octagonal pocket per module, a counterbore over each
+    // post for its M4 cap screw, and a lead slot through the aft wall behind each module.
+    const HR = 30;
+    const cut = Math.asin(6 / HR);
+    const holder = new THREE.Shape();
+    holder.moveTo(-HR, -HL);
+    holder.absarc(0, -HL, HR, Math.PI, Math.PI * 2 - cut);
+    for (const s of [-1, 1]) {
+      if (s > 0) holder.lineTo(HR, HL - 6);
+      holder.lineTo(23, s * HL - 6);
+      holder.lineTo(23, s * HL + 6);
+      if (s < 0) holder.lineTo(HR, -HL + 6);
+    }
+    holder.absarc(0, HL, HR, cut, Math.PI);
+    holder.closePath();
+    for (const s of [-1, 1]) {
+      const oct = [];
+      for (let k = 0; k < 8; k++) {
+        const t = Math.PI / 8 - (k * Math.PI) / 4;
+        oct.push([23.3 * Math.cos(t), s * HL + 23.3 * Math.sin(t)]);
+      }
+      holder.holes.push(poly(oct, THREE.Path));
+      const bore = new THREE.Path();
+      bore.absarc(s * PU, 0, 4.1, 0, Math.PI * 2, true);
+      holder.holes.push(bore);
+    }
+    mesh(stand, extrude(holder, 13.4), dark, 0, 0, FLOOR_Z);
+    for (const s of [-1, 1]) {
+      cyl(stand, alloy, 3.5, 3.6, s * PU, 0, 88, 16); // cap screw head
+      const v = s * HL;
+      cyl(stand, glass, 22.9, 4.2, 0, v, 87.3, 8, 21, true).rotation.y = Math.PI / 8; // module lid
+      cyl(stand, accent, 2.2, 1.2, 15.5, v, 89.3, 12); // status light pipe
+      for (const [du, dv] of [[-15.5, 0], [10, -14], [10, 14]]) cyl(stand, alloy, 1.6, 1, du, v + dv, 89.3, 8);
+      box(stand, shell, 6, 9, 10, 26.5, v, 82); // lead plug in the slot
+      box(stand, dark, 13, 5, 3.4, 35, v, 82.4); // lead, off aft over the rim
+    }
   }
-  rbox(cad, shell, 85, 158, 7, 3.4, -95, 0, 77.5); // tray
-  for (const s of [-1, 1]) {
-    cyl(cad, dark, 25, 3, -95, s * 40, 82.5, 32); // antenna base
-    cyl(cad, plateMat, 23, 9, -95, s * 40, 87.5, 32, 20); // domed puck
-  }
 
-  // Telemetry antennas hanging from the rear edge of the hub.
+  // Telemetry antennas hanging from the left edge of the hub.
   for (const y of [-52, -67]) cyl(air, dark, 4.5, 125, -33, y, -99.5, 10);
 
-  // Optical-flow sensor clamped on the front-right arm.
+  // Optical-flow sensor clamped on the rear-right arm.
   box(air, shell, 40, 50, 30, 146, OFFSET, TUBE_Z);
   box(air, dark, 28, 28, 10, 146, OFFSET, -48);
 
@@ -234,7 +343,7 @@ export function createPoppy(accentColour = ACCENT) {
     const q = new THREE.Group();
     q.rotation.z = (k * Math.PI) / 2;
     air.add(q);
-    const front = k < 2; // these two arms carry the forward pair of motors
+    const front = k === 1 || k === 2; // these two arms carry the forward pair of motors
     const y = OFFSET;
 
     // Arm tube, from the far side of the hub out past the motor.
@@ -268,15 +377,15 @@ export function createPoppy(accentColour = ACCENT) {
   }
 
   // ---- Payload plate under the hub, on four standoffs, with the radar altimeter. ----
-  for (const [u, v] of [[36, -56], [-44, 54], [-42, -45], [50, 46]]) cyl(cad, alloy, 6, 33, u, v, -70.5, 8);
-  const payloadPlate = poly([[111, 57], [57, 111], [-4, 111], [-111, 4], [-111, -2], [-2, -111], [57, -111], [111, -57]]);
+  for (const [u, v] of [[-56, -36], [54, 44], [-45, 42], [46, -50]]) cyl(cad, alloy, 6, 33, u, v, -70.5, 8);
+  const payloadPlate = poly([[57, -111], [111, -57], [111, 4], [4, 111], [-2, 111], [-111, 2], [-111, -57], [-57, -111]]);
   mesh(cad, extrude(payloadPlate, 8), shell, 0, 0, -95);
-  box(cad, shell, 75, 115, 6, -75, 0, -98);
-  rbox(cad, dark, 79, 108, 20, 4, -73.5, 0, -111);
+  box(cad, shell, 115, 75, 6, 0, 75, -98);
+  rbox(cad, dark, 108, 79, 20, 4, 0, 73.5, -111);
 
   // ---- Payload: octagonal case, camera holder below it. Origin at the holder's underside. ----
   const payload = new THREE.Group();
-  payload.position.set(PAYLOAD_U, 0, -214);
+  payload.position.set(0, -PAYLOAD_AFT, -214);
   cad.add(payload);
   const OCT = 1 / Math.cos(Math.PI / 8); // across-flats to across-corners
   const oct = (mat, across, len, z, acrossTop = across) => {
@@ -285,7 +394,7 @@ export function createPoppy(accentColour = ACCENT) {
     return m;
   };
   oct(shell, 170, 85, 77.5);
-  box(payload, dark, 4, 62, 26, 84, 0, 79); // connector panel on the outboard side
+  box(payload, dark, 62, 4, 26, 0, -84, 79); // connector panel on the aft side
   oct(dark, 150, 10, 30);
   oct(dark, 92, 25, 12.5, 150);
 

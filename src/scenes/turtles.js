@@ -133,7 +133,7 @@ export function initTurtles(canvas, { hudEl }) {
     const at = poppy.payload.position;
     poppy.payload.visible = false;
     const rig = new THREE.Group();
-    rig.position.set(at.x, 0, 0);
+    rig.position.set(at.x, at.y, 0);
     cad.add(rig);
     const body = new THREE.MeshStandardMaterial({ color: 0x2c2b29, roughness: 0.5, metalness: 0.3 });
     const lens = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.1, metalness: 0.8 });

@@ -326,3 +326,11 @@ a.pill:hover, a.pill:focus-visible { border-color: var(--accent); color: var(--a
 #boreas { --accent: #e0b01c; }
 #poppy { --accent: #2fb574; }
 #hardware { --accent: #6c6ff5; }
+
+/* The 404 page */
+.lost { position: relative; min-height: 100vh; min-height: 100svh; display: grid; align-items: end; justify-items: center; overflow: hidden; --accent: #2fb574; }
+.lost canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lost::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(to bottom, transparent, var(--bg) 62%); pointer-events: none; }
+.lost__text { position: relative; z-index: 1; text-align: center; padding: 0 20px clamp(40px, 9vh, 96px); display: grid; gap: 14px; justify-items: center; }
+.lost__text h1 { margin: 0; font-size: clamp(38px, 6vw, 76px); font-weight: 500; letter-spacing: -0.03em; color: var(--ink-strong); }
+.lost__text p { margin: 0; }
