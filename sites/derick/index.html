@@ -3,8 +3,34 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Derick Mathews</title>
-    <meta name="description" content="I&rsquo;m Derick Mathews, a software engineer at Amazon Robotics. I&rsquo;m into drones, rockets, custom electronics and flight software." />
+    <title>Derick Mathews · Software Engineer at Amazon Robotics · Drones, PX4, ROS 2</title>
+    <meta name="description" content="Derick Mathews is a software engineer at Amazon Robotics in Seattle and a UC Santa Cruz graduate who builds drones, rockets, custom electronics and flight software with PX4 and ROS 2." />
+    <link rel="canonical" href="https://derick.mathews.one/" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="Derick Mathews" />
+    <meta property="og:title" content="Derick Mathews · Software Engineer at Amazon Robotics" />
+    <meta property="og:description" content="Derick Mathews is a software engineer at Amazon Robotics in Seattle and a UC Santa Cruz graduate who builds drones, rockets, custom electronics and flight software with PX4 and ROS 2." />
+    <meta property="og:url" content="https://derick.mathews.one/" />
+    <meta property="og:image" content="https://derick.mathews.one/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Derick Mathews, Software Engineer at Amazon Robotics, above a 3D scene of a robotic item sorter" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Derick Mathews",
+        "url": "https://derick.mathews.one/",
+        "image": "https://derick.mathews.one/og.jpg",
+        "jobTitle": "Software Engineer",
+        "worksFor": { "@type": "Organization", "name": "Amazon Robotics" },
+        "alumniOf": { "@type": "CollegeOrUniversity", "name": "University of California, Santa Cruz" },
+        "homeLocation": { "@type": "Place", "name": "Seattle, Washington" },
+        "knowsAbout": ["Robotics", "Unmanned aerial vehicles", "PX4", "ROS 2", "Flight software", "Computer vision", "Embedded systems", "PCB design"],
+        "sameAs": ["https://github.com/derickcoder44", "https://www.linkedin.com/in/derickmathews"]
+      }
+    </script>
     <meta name="theme-color" content="#f6f5f2" />
     <script>
       // Set the theme before first paint so the page never flashes the wrong one.
@@ -45,12 +71,12 @@
       <section class="showcase showcase--lead" id="sorter">
         <div class="panel panel--wide">
           <canvas id="uis-canvas" aria-label="3D illustration of shuttles dropping assorted items into walls of totes"></canvas>
-          <dl class="hud hud--tl" id="uis-hud">
+          <dl data-nosnippet class="hud hud--tl" id="uis-hud">
             <div><dt>Sorted</dt><dd data-k="sorted">0</dd></div>
             <div><dt>Destination</dt><dd data-k="dest">–</dd></div>
             <div><dt>Scanned</dt><dd data-k="scanned">0</dd></div>
           </dl>
-          <p class="tag-note">Illustration</p>
+          <p data-nosnippet class="tag-note">Illustration</p>
         </div>
         <div class="showcase__text">
           <p class="meta"><span class="pill">Amazon Robotics</span><span class="meta__note">2026 – now</span></p>
@@ -73,13 +99,13 @@
       <section class="feature feature--flip" id="birdseye">
         <div class="panel panel--media">
           <canvas id="birdseye-canvas" aria-label="3D illustration of a scout tagging sick plants and a drone imaging each tagged plant from several angles"></canvas>
-          <dl class="hud hud--tl" id="birdseye-hud">
+          <dl data-nosnippet class="hud hud--tl" id="birdseye-hud">
             <div><dt>Phase</dt><dd data-k="phase">–</dd></div>
             <div><dt>Clicks</dt><dd data-k="clicks">0</dd></div>
             <div><dt>Labeled</dt><dd data-k="labels">–</dd></div>
             <div><dt>Reconstructed</dt><dd data-k="model">–</dd></div>
           </dl>
-          <p class="tag-note">Illustration</p>
+          <p data-nosnippet class="tag-note">Illustration</p>
         </div>
         <div class="feature__text">
           <p class="meta"><a class="pill" href="https://hare.engineering.ucsc.edu" target="_blank" rel="noopener">UCSC HARE Lab ↗</a><span class="meta__note">Farm Robotics Challenge, 2026</span></p>
@@ -103,12 +129,12 @@
       <section class="feature" id="turtles">
         <div class="panel panel--media panel--night">
           <canvas id="turtles-canvas" aria-label="3D illustration of a drone with an ultraviolet lamp lighting up tagged turtle hatchlings on a beach at night"></canvas>
-          <dl class="hud hud--tl" id="turtles-hud">
+          <dl data-nosnippet class="hud hud--tl" id="turtles-hud">
             <div><dt>Lamp</dt><dd data-k="lamp">–</dd></div>
             <div><dt>Tags lit</dt><dd data-k="lit">0</dd></div>
             <div><dt>Tracked</dt><dd data-k="tracked">–</dd></div>
           </dl>
-          <p class="tag-note">Illustration</p>
+          <p data-nosnippet class="tag-note">Illustration</p>
         </div>
         <div class="feature__text">
           <p class="meta"><a class="pill" href="https://costa.eeb.ucsc.edu" target="_blank" rel="noopener">UCSC Costa Lab ↗</a><span class="meta__note">2026</span></p>
@@ -125,12 +151,12 @@
       <section class="feature feature--flip" id="poppy">
         <div class="panel panel--media">
           <canvas id="poppy-canvas" aria-label="3D model of the Poppy drone and its camera payload, built from its CAD dimensions"></canvas>
-          <dl class="hud hud--tl" id="poppy-hud">
+          <dl data-nosnippet class="hud hud--tl" id="poppy-hud">
             <div><dt>Span</dt><dd data-k="span">–</dd></div>
             <div><dt>Height</dt><dd data-k="height">–</dd></div>
             <div><dt>Props</dt><dd data-k="props">–</dd></div>
           </dl>
-          <p class="tag-note">Modeled from CAD · drag to rotate</p>
+          <p data-nosnippet class="tag-note">Modeled from CAD · drag to rotate</p>
         </div>
         <div class="feature__text">
           <p class="meta"><a class="pill" href="https://hare.engineering.ucsc.edu" target="_blank" rel="noopener">UCSC HARE Lab ↗</a></p>
@@ -152,7 +178,7 @@
       <section class="feature" id="sarv">
         <div class="panel panel--media">
           <canvas id="sarv-canvas" aria-label="3D illustration of a VTOL aircraft taking off, searching wooded terrain and finding a person with its infrared camera"></canvas>
-          <dl class="hud hud--tl" id="sarv-hud">
+          <dl data-nosnippet class="hud hud--tl" id="sarv-hud">
             <div><dt>Mode</dt><dd data-k="mode">–</dd></div>
             <div><dt>Altitude</dt><dd data-k="alt">–</dd></div>
             <div><dt>Infrared</dt><dd data-k="ir">–</dd></div>
@@ -161,7 +187,7 @@
             <canvas id="sarv-thermal" width="260" height="196" aria-label="The fused color and thermal image the detector sees"></canvas>
             <figcaption>Fused RGB + thermal</figcaption>
           </figure>
-          <p class="tag-note">Illustration</p>
+          <p data-nosnippet class="tag-note">Illustration</p>
         </div>
         <div class="feature__text">
           <p class="meta"><a class="pill" href="https://hare.engineering.ucsc.edu" target="_blank" rel="noopener">UCSC HARE Lab ↗</a><span class="meta__note">2024 – 26</span></p>
@@ -186,13 +212,13 @@
       <section class="feature feature--flip" id="swarm">
         <div class="panel panel--media">
           <canvas id="swarm-canvas" aria-label="3D illustration of underwater vehicles drifting in a current and being located by surface floats"></canvas>
-          <dl class="hud hud--tl" id="swarm-hud">
+          <dl data-nosnippet class="hud hud--tl" id="swarm-hud">
             <div><dt>Vehicles + floats</dt><dd data-k="nodes">–</dd></div>
             <div><dt>Mean error</dt><dd data-k="err">–</dd></div>
             <div><dt>Pings</dt><dd data-k="pings">0</dd></div>
           </dl>
           <p class="glass glass--hint" id="swarm-hint">Click to scatter the estimates</p>
-          <p class="tag-note">Illustration</p>
+          <p data-nosnippet class="tag-note">Illustration</p>
         </div>
         <div class="feature__text">
           <p class="meta"><a class="pill" href="https://jaffeweb.ucsd.edu" target="_blank" rel="noopener">Jaffe Lab, Scripps Institution of Oceanography, UC San Diego ↗</a><span class="meta__note">2023 – 24</span></p>
@@ -215,17 +241,17 @@
       <section class="feature" id="rocket">
         <div class="panel panel--media">
           <canvas id="airbrake-canvas" aria-label="3D illustration of a rocket opening airbrakes to reach a target apogee"></canvas>
-          <dl class="hud hud--tl" id="airbrake-hud">
+          <dl data-nosnippet class="hud hud--tl" id="airbrake-hud">
             <div><dt>Phase</dt><dd data-k="phase">–</dd></div>
             <div><dt>Speed</dt><dd data-k="speed">–</dd></div>
             <div><dt>Altitude</dt><dd data-k="alt">–</dd></div>
             <div><dt>Predicted apogee</dt><dd data-k="pred">–</dd></div>
             <div><dt>Brakes</dt><dd data-k="brake">0%</dd></div>
           </dl>
-          <dl class="hud hud--bl">
+          <dl data-nosnippet class="hud hud--bl">
             <div><dt>Target</dt><dd>4,200 ft</dd></div>
           </dl>
-          <p class="tag-note">Illustration</p>
+          <p data-nosnippet class="tag-note">Illustration</p>
         </div>
         <div class="feature__text">
           <p class="meta"><span class="pill">UCSC Rocket Team</span><span class="meta__note">2022 – 24</span></p>
@@ -249,12 +275,12 @@
       <section class="feature feature--flip" id="boreas">
         <div class="panel panel--media">
           <canvas id="boreas-canvas" aria-label="3D model of the Boreas drone, built from its CAD dimensions"></canvas>
-          <dl class="hud hud--tl" id="boreas-hud">
+          <dl data-nosnippet class="hud hud--tl" id="boreas-hud">
             <div><dt>Span</dt><dd data-k="span">–</dd></div>
             <div><dt>Height</dt><dd data-k="height">–</dd></div>
             <div><dt>Layout</dt><dd data-k="layout">–</dd></div>
           </dl>
-          <p class="tag-note">Modeled from CAD</p>
+          <p data-nosnippet class="tag-note">Modeled from CAD</p>
         </div>
         <div class="feature__text">
           <p class="meta"><span class="pill">AmadorUAVs</span><span class="meta__note">2018 – 22</span></p>
@@ -287,7 +313,7 @@
             </div>
             <button type="button" id="board-next" aria-label="Next board">›</button>
           </div>
-          <dl class="hud hud--bl" id="board-hud">
+          <dl data-nosnippet class="hud hud--bl" id="board-hud">
             <div><dt>Size</dt><dd data-k="size">–</dd></div>
             <div><dt>Model</dt><dd data-k="idx">1 / 2</dd></div>
           </dl>
@@ -305,7 +331,7 @@
       <section class="feature" id="flight">
         <div class="panel panel--media">
           <canvas id="flight-canvas" aria-label="3D replay of a simulated waypoint flight"></canvas>
-          <dl class="hud hud--tl" id="flight-hud">
+          <dl data-nosnippet class="hud hud--tl" id="flight-hud">
             <div><dt>T+</dt><dd data-k="t">0.0 s</dd></div>
             <div><dt>Alt</dt><dd data-k="alt">0.0 m</dd></div>
             <div><dt>Speed</dt><dd data-k="spd">0.0 m/s</dd></div>
