@@ -53,8 +53,8 @@ const ease = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
-// The route. Straight in over the water, a dog-leg one block over half-way up
-// downtown, straight across the lake, then winding with the valley.
+// The route. Straight in over the water and up a downtown street; where the street
+// ends it simply climbs over the rooftops rather than dodging round them.
 const BLOCK = 2.6;
 const VALLEY_FROM = 212;
 const VALLEY_TO = 300;
@@ -68,15 +68,16 @@ const pathX = (v) => {
   // back round to the east on the far side, out over the Sound.
   const home = ease(PERIOD - 34, PERIOD + 40, u < 40 ? u + PERIOD : u);
   const swing = SWING * (ease(CITY_END + 8, VALLEY_FROM + 30, u) - home + (u < 40 ? 1 : 0));
-  return -BLOCK * ease(104, 116, u) + BLOCK * ease(CITY_END + 4, CITY_END + 24, u) + wind + swing;
+  return wind + swing;
 };
 // Height: skimming the Sound, below the rooftops downtown, low over the lake,
 // then up into the valley and back down to the water.
-const LOW = 1.1, STREET = 3.0, LAKE = 1.35, VALLEY = 2.4;
+const LOW = 1.1, STREET = 3.0, OVER = 7.2, LAKE = 1.35, VALLEY = 2.4;
+const STREET_END = 104; // the street being flown stops here; from then on it is over the roofs
 const altitude = (v) => {
   const u = wrap(v);
   return (
-    LOW + (STREET - LOW) * ease(SOUND - 10, SOUND + 14, u) + (LAKE - STREET) * ease(CITY_END - 6, CITY_END + 14, u) +
+    LOW + (STREET - LOW) * ease(SOUND - 10, SOUND + 14, u) + (OVER - STREET) * ease(STREET_END - 14, STREET_END + 8, u) + (LAKE - OVER) * ease(CITY_END - 16, CITY_END + 20, u) +
     (VALLEY - LAKE) * ease(LAKE_END - 4, LAKE_END + 18, u) + (LOW - VALLEY) * ease(PERIOD - 28, PERIOD, u)
   );
 };
@@ -106,7 +107,7 @@ const rowZ = (gz) => -(CITY_FROM + (gz + 0.5) * BLOCK);
 const isCross = (gz) => gz % 5 === 3;
 // Landmarks get their own lots: [x, u, clear radius].
 const NEEDLE = [-4.9, 92]; // close by on the left
-const SPHERES = [1.8, 128]; // and the Spheres on the right, after the dog-leg
+const SPHERES = [5.2, 126]; // and the Spheres below on the right, once over the rooftops
 const SMITH = [5.6, 82];
 const COLUMBIA = [6.6, 140];
 const lots = [[...NEEDLE, 3.2], [...SMITH, 1.6], [...COLUMBIA, 2.2], [...SPHERES, 3.6]];
@@ -116,12 +117,14 @@ for (let gx = -15; gx <= 15; gx++) {
     const x = gx * BLOCK + rnd(-0.25, 0.25);
     const z = rowZ(gz) + rnd(-0.2, 0.2);
     const gap = Math.abs(x - pathX(-z)); // distance from the route at this point
-    if (gap < 1.85) continue; // the street being flown
+    const over = -z > STREET_END; // past the end of the street: roofs to fly over
+    if (gap < 1.85 && !over) continue; // the street being flown
     if (lots.some(([lx, lu, r]) => Math.hypot(x - lx, -z - lu) < r)) continue;
-    const flank = gap < 3.6; // what lines it: mostly tall, never regular
+    const flank = gap < 3.6 && !over; // what lines it: mostly tall, never regular
+    const under = gap < 4.5 && over; // what the route passes over: kept below it
     if (!flank && Math.random() < 0.1) continue; // a plaza
     const edge = Math.min(1, (-z - CITY_FROM) / 14, (CITY_END - -z) / 10); // low-rise at the water's edge
-    const h = (flank ? (Math.random() < 0.25 ? rnd(2.2, 4) : rnd(4.5, 10)) : Math.random() < 0.2 ? rnd(4, 8.5) : rnd(0.8, 3.6)) * (0.35 + 0.65 * edge);
+    const h = (under ? rnd(1.6, 3.9) : flank ? (Math.random() < 0.25 ? rnd(2.2, 4) : rnd(4.5, 10)) : Math.random() < 0.2 ? rnd(4, 8.5) : rnd(0.8, 3.6)) * (0.35 + 0.65 * edge);
     const t = { x, z, h, w: flank ? rnd(0.9, 1.25) : rnd(1.1, 1.8), d: rnd(1.2, 2.2), tint: TINTS[Math.floor(Math.random() * TINTS.length)], shade: rnd(0.8, 1.1) };
     layout.towers.push(t);
     if (h > 4 && Math.random() < 0.7) {
@@ -141,7 +144,7 @@ layout.tiers.push({ x: SMITH[0], z: -SMITH[1], y: 3.2, h: 3.4, w: 0.95, d: 0.95,
 // on the floating bridge. Cars shrink away at the ends of their run.
 const PAINT = [0xd94b3d, 0xf2c230, 0xf1efe9, 0x2f6fb0, 0x1f1f22, 0x7bbf6a, 0xe8873a];
 const pick = () => PAINT[Math.floor(Math.random() * PAINT.length)];
-const RUN = CITY_END - CITY_FROM;
+const RUN = STREET_END - CITY_FROM; // the flown street's length
 for (let i = 0; i < 16; i++) {
   const away = Math.random() < 0.5;
   layout.cars.push({ lane: away ? 0.36 : -0.36, u: rnd(0, RUN), v: (away ? 1 : -1) * rnd(6, 11), paint: pick(), len: rnd(0.7, 0.95) });
