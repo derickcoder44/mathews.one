@@ -12,7 +12,8 @@ npm run build    # writes dist/
 
 Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and runs `cdk deploy`. All of the AWS side is in `infra/` (CDK, TypeScript):
 
-- `MathewsOneSite`: a private S3 bucket behind CloudFront, the certificate, the DNS records, and the upload of `dist/`. The pipeline deploys this.
+- `MathewsOneCert` (us-east-1): the TLS certificate. CloudFront only takes certificates from that region.
+- `MathewsOneSite` (us-west-2): a private S3 bucket behind CloudFront, the DNS records, and the upload of `dist/`. The pipeline deploys both of these.
 - `MathewsOneGithubDeploy`: the role GitHub Actions assumes, and the policy that limits what a deployment may touch. Deployed by hand.
 
 There are no AWS keys in GitHub. The workflow gets a short-lived OIDC token from GitHub, and the role only accepts tokens issued for this repository's `main` branch. The role can only assume the CDK bootstrap roles, and CloudFormation runs with `mathews-one-cdk-execution` rather than administrator access.
@@ -29,7 +30,7 @@ ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 npx cdk bootstrap aws://$ACCOUNT/us-east-1
 npx cdk deploy MathewsOneGithubDeploy
 # Narrow what CloudFormation may do from then on:
-npx cdk bootstrap aws://$ACCOUNT/us-east-1 \
+npx cdk bootstrap aws://$ACCOUNT/us-east-1 aws://$ACCOUNT/us-west-2 \
   --cloudformation-execution-policies arn:aws:iam::$ACCOUNT:policy/mathews-one-cdk-execution
 ```
 

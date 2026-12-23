@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as cdk from 'aws-cdk-lib';
-import * as acm from 'aws-cdk-lib/aws-certificatemanager';
+import type * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as route53 from 'aws-cdk-lib/aws-route53';
@@ -15,11 +15,13 @@ interface Props extends cdk.StackProps {
   /** The Route 53 zone that name lives in, e.g. mathews.one. */
   zoneName: string;
   hostedZoneId: string;
+  /** Must come from us-east-1: CloudFront accepts certificates from nowhere else. */
+  certificate: acm.ICertificate;
 }
 
 /**
- * The site: a private S3 bucket behind CloudFront, with a certificate and DNS
- * records for its domain name. The built site (../dist) is uploaded as part
+ * The site: a private S3 bucket behind CloudFront, and the DNS records for
+ * its domain name. The built site (../dist) is uploaded as part
  * of the same deployment, so `cdk deploy` is the whole release.
  */
 export class SiteStack extends cdk.Stack {
@@ -29,11 +31,6 @@ export class SiteStack extends cdk.Stack {
     const zone = route53.HostedZone.fromHostedZoneAttributes(this, 'Zone', {
       hostedZoneId: props.hostedZoneId,
       zoneName: props.zoneName,
-    });
-
-    const certificate = new acm.Certificate(this, 'Certificate', {
-      domainName,
-      validation: acm.CertificateValidation.fromDns(zone),
     });
 
     // Nothing reads the bucket directly: it is private and only CloudFront can fetch from it.
@@ -48,7 +45,7 @@ export class SiteStack extends cdk.Stack {
     const distribution = new cloudfront.Distribution(this, 'Distribution', {
       comment: domainName,
       domainNames: [domainName],
-      certificate,
+      certificate: props.certificate,
       defaultRootObject: 'index.html',
       minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
       httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,

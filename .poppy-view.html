@@ -1,0 +1,27 @@
+<!doctype html><html><body style="margin:0;background:#8a8f96">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createPoppy } from './src/scenes/poppy.js?v=' + Date.now();
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const { createPoppy } = await import('./src/scenes/poppy.js?v=' + Date.now());
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.setPixelRatio(2); document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0xa9aeb5);
+s.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(2, 4, 3); s.add(d);
+const p = createPoppy(); s.add(p.group);
+let n = 0; p.group.traverse(o => { if (o.isMesh) n++; }); document.title = 'meshes ' + n;
+const q = new URLSearchParams(location.search);
+const cam = q.get('ortho') ? new THREE.OrthographicCamera(-0.75 * innerWidth / innerHeight, 0.75 * innerWidth / innerHeight, 0.75, -0.75, 0.01, 50) : new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 50);
+const pos = (q.get('pos') || '1.2,0.9,1.6').split(',').map(Number); cam.position.set(...pos);
+const tgt = (q.get('tgt') || '0,0.2,0').split(',').map(Number);
+if (q.get('zoom')) { cam.zoom = +q.get('zoom'); cam.updateProjectionMatrix(); }
+const c = new OrbitControls(cam, r.domElement); c.target.set(...tgt); c.update();
+const g = new THREE.GridHelper(2, 20, 0x555555, 0x888888); s.add(g);
+s.add(new THREE.AxesHelper(0.3));
+p.spin(0.016, +(q.get('thr') || 0));
+r.setAnimationLoop(() => { c.update(); r.render(s, cam); });
+</script></body></html>
