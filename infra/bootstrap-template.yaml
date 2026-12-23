@@ -1,6 +1,7 @@
 # cdk bootstrap's standard template with one change: the deploy role may only create,
-# update or delete the site's own two stacks (MathewsOneSite, MathewsOneCert), rather
-# than any stack in the account. Regenerate from `npx cdk bootstrap --show-template`
+# update or delete the site's own stacks (MathewsOneSite, MathewsOneCert, and the
+# MathewsOneSite-<name> / MathewsOneCert-<name> pair of each guest site), rather than
+# any stack in the account. Regenerate from `npx cdk bootstrap --show-template`
 # after a CDK upgrade and reapply the three Resource edits in DeploymentActionRole.
 Description: This stack includes resources needed to deploy AWS CDK apps into this environment
 Parameters:
@@ -638,6 +639,8 @@ Resources:
                 Resource:
                   - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneSite/*
                   - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneCert/*
+                  - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneSite-*/*
+                  - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneCert-*/*
               - Sid: PipelineCrossAccountArtifactsBucket
                 Effect: Allow
                 Action:
@@ -676,6 +679,8 @@ Resources:
                 Resource:
                   - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneSite/*
                   - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneCert/*
+                  - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneSite-*/*
+                  - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneCert-*/*
                 Effect: Allow
               - Sid: WhoAmI
                 Action: sts:GetCallerIdentity
@@ -705,6 +710,8 @@ Resources:
                 Resource:
                   - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneSite/*
                   - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneCert/*
+                  - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneSite-*/*
+                  - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MathewsOneCert-*/*
             Version: "2012-10-17"
           PolicyName: default
       ManagedPolicyArns:

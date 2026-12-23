@@ -89,4 +89,6 @@ jobs:
         working-directory: infra
         env:
           HOSTED_ZONE_ID: ${{ secrets.HOSTED_ZONE_ID }}
-        run: npx cdk deploy MathewsOneCert MathewsOneSite --require-approval never
+        # The main site, then the guest sites in sites/. Never MathewsOneGithubDeploy:
+        # that one sets this pipeline's own permissions and is deployed by hand.
+        run: npx cdk deploy MathewsOneCert MathewsOneSite MathewsOneCert-guests MathewsOneSite-guests --require-approval never

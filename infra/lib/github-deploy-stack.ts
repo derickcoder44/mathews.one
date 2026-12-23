@@ -15,8 +15,10 @@ interface Props extends cdk.StackProps {
    * See `gh api repos/OWNER/NAME/actions/oidc/customization/sub`.
    */
   githubSubjectPrefix?: string;
-  /** The site's address: the only name the pipeline may change records for. */
+  /** The main site's address. */
   domainName: string;
+  /** The zone; guest sites are served at `*.<zoneName>`. */
+  zoneName: string;
   /** The Route 53 zone the site's records live in. */
   hostedZoneId: string;
   /** Regions the pipeline deploys to; each needs `cdk bootstrap`. */
@@ -117,14 +119,21 @@ export class GithubDeployStack extends cdk.Stack {
         }),
         new iam.PolicyStatement({ sid: 'Cdn', actions: ['cloudfront:*', 'acm:*'], resources: ['*'] }),
         new iam.PolicyStatement({ sid: 'Dns', actions: ['route53:GetHostedZone', 'route53:ListResourceRecordSets'], resources: [zone] }),
-        // Only the site's own name and the certificate's validation record under it,
-        // never the rest of the zone.
+        // Only the main site's name, the guest sites' wildcard and the two certificates'
+        // validation records, never any other name in the zone.
         new iam.PolicyStatement({
           sid: 'DnsRecords',
           actions: ['route53:ChangeResourceRecordSets'],
           resources: [zone],
           conditions: {
-            'ForAllValues:StringLike': { 'route53:ChangeResourceRecordSetsNormalizedRecordNames': [props.domainName, `*.${props.domainName}`] },
+            'ForAllValues:StringLike': {
+              'route53:ChangeResourceRecordSetsNormalizedRecordNames': [
+                props.domainName,
+                `_*.${props.domainName}`, // its certificate's validation record
+                `\\052.${props.zoneName}`, // the guest sites' wildcard, *.zone, as Route 53 writes it
+                `_${'?'.repeat(32)}.${props.zoneName}`, // the wildcard certificate's validation record
+              ],
+            },
             'ForAllValues:StringEquals': { 'route53:ChangeResourceRecordSetsRecordTypes': ['A', 'AAAA', 'CNAME'] },
           },
         }),
@@ -168,7 +177,7 @@ export class GithubDeployStack extends cdk.Stack {
         new iam.PolicyStatement({
           sid: 'CrossRegionExports',
           actions: ['ssm:GetParameter', 'ssm:GetParameters'],
-          resources: each((p) => [`arn:aws:ssm:*:${this.account}:parameter/cdk/exports/${p}/*`]),
+          resources: each((p) => [`arn:aws:ssm:*:${this.account}:parameter/cdk/exports/${p}/*`, `arn:aws:ssm:*:${this.account}:parameter/cdk/exports/${p}-*/*`]),
         }),
       ],
     });
