@@ -58,11 +58,17 @@ const ease = (a, b, x) => {
 const BLOCK = 2.6;
 const VALLEY_FROM = 212;
 const VALLEY_TO = 300;
+const SWING = 40; // how far the route is carried sideways by the turn over the lake
 const pathX = (v) => {
   const u = wrap(v);
   const r = (u - VALLEY_FROM) / (VALLEY_TO - VALLEY_FROM);
   const wind = r > 0 && r < 1 ? 2.2 * Math.sin(r * Math.PI * 3) * Math.sin(r * Math.PI) : 0;
-  return -BLOCK * ease(104, 116, u) + BLOCK * ease(CITY_END + 4, CITY_END + 24, u) + wind;
+  // The big turns happen over open water. Out on Lake Washington the route swings
+  // right, towards Rainier, and takes the pass on that new heading; it only comes
+  // back round to the east on the far side, out over the Sound.
+  const home = ease(PERIOD - 34, PERIOD + 40, u < 40 ? u + PERIOD : u);
+  const swing = SWING * (ease(CITY_END + 8, VALLEY_FROM + 30, u) - home + (u < 40 ? 1 : 0));
+  return -BLOCK * ease(104, 116, u) + BLOCK * ease(CITY_END + 4, CITY_END + 24, u) + wind + swing;
 };
 // Height: skimming the Sound, below the rooftops downtown, low over the lake,
 // then up into the valley and back down to the water.
@@ -87,8 +93,8 @@ for (let i = 0; i < 26; i++) {
   layout.caps.push(p);
 }
 // Ferries and sailboats on the Sound, clear of the route.
-for (let i = 0; i < 3; i++) layout.ferries.push({ x: (i % 2 ? 1 : -1) * rnd(5, 16), z: -rnd(8, SOUND - 14), rot: rnd(-0.5, 0.5) + Math.PI / 2 });
-for (let i = 0; i < 7; i++) layout.boats.push({ x: (Math.random() < 0.5 ? -1 : 1) * rnd(3.5, 24), z: -rnd(4, SOUND - 8), rot: rnd(0, 3) });
+for (let i = 0; i < 3; i++) layout.ferries.push({ side: (i % 2 ? 1 : -1) * rnd(5, 16), z: -rnd(8, SOUND - 14), rot: rnd(-0.5, 0.5) + Math.PI / 2 });
+for (let i = 0; i < 7; i++) layout.boats.push({ side: (Math.random() < 0.5 ? -1 : 1) * rnd(3.5, 24), z: -rnd(4, SOUND - 8), rot: rnd(0, 3) });
 // The waterfront piers, reaching out from the seawall.
 for (const x of [-14.5, -9.5, -4.6, 4.6, 9.5, 14.5]) layout.piers.push({ x, len: rnd(5, 7.5) });
 
@@ -154,7 +160,7 @@ for (let i = 0; i < 1500; i++) {
   const u = rnd(LAKE_END + 0.5, PERIOD - 1);
   const thin = u > PERIOD - 14 ? (PERIOD - u) / 14 : 1;
   if (Math.random() > thin) continue;
-  layout.trees.push({ x: rnd(-HALF, HALF), z: -u, s: rnd(0.9, 2.1) });
+  layout.trees.push({ x: pathX(u) + rnd(-HALF, HALF), z: -u, s: rnd(0.9, 2.1) });
 }
 // A few along the city's lake shore, and on Mercer Island's worth of green by the bridge.
 for (let i = 0; i < 60; i++) layout.trees.push({ x: rnd(-HALF, HALF), z: -rnd(CITY_END - 1.5, CITY_END + 0.5), s: rnd(0.8, 1.5) });
@@ -170,7 +176,8 @@ for (let i = 0; i < 260; i++) {
   layout.peaks.push(p);
   if (h > 5) layout.caps.push(p);
 }
-const RAINIER = { x: 31, z: -262, h: 25, r: 21 };
+const RAINIER = { x: pathX(268) + 33, z: -268, h: 25, r: 21 }; // dead ahead after the turn, then sliding by on the right
+for (const b of [...layout.ferries, ...layout.boats]) b.x = pathX(-b.z) + b.side; // clear of the route
 
 /* ---------- geometry and materials ---------- */
 
@@ -414,7 +421,9 @@ for (let i = 0; i < LINES; i++) {
 }
 const streakGeo = new THREE.BufferGeometry();
 streakGeo.setAttribute('position', new THREE.BufferAttribute(streak, 3));
-scene.add(new THREE.LineSegments(streakGeo, new THREE.LineBasicMaterial({ color: 0xd8d4ca, transparent: true, opacity: 0.32 })));
+const air = new THREE.LineSegments(streakGeo, new THREE.LineBasicMaterial({ color: 0xd8d4ca, transparent: true, opacity: 0.32 }));
+air.frustumCulled = false;
+scene.add(air);
 
 // Poppy, nose down and leaning into it.
 const poppy = createPoppy(0x2fb574);
@@ -450,7 +459,9 @@ stage.onResize = (w, h) => {
 stage.onResize(stage.width, stage.height);
 
 const look = new THREE.Vector3();
-const att = { yaw: 0, pitch: -0.4, roll: 0 };
+const att = { yaw: 0, pitch: -0.4, roll: 0, cam: 0 };
+const UP = new THREE.Vector3(0, 1, 0);
+const here = new THREE.Vector3();
 let travelled = SOUND - 55; // start out over the water, with the skyline coming up
 stage.onFrame = (dt, t) => {
   const v = reducedMotion ? 0 : SPEED;
@@ -476,15 +487,19 @@ stage.onFrame = (dt, t) => {
   drone.rotation.set(att.pitch, att.yaw, att.roll + Math.sin(t * 0.7) * 0.015);
 
   // The camera rides along, locked to the drone so it stays centred and sharp.
-  look.set(x, alt, 0).add(AIM);
-  camera.position.copy(look).addScaledVector(EYE.clone().sub(AIM), back);
+  // It swings round behind the drone a beat late, so a turn reads as a turn.
+  att.cam += (att.yaw - att.cam) * (1 - Math.exp(-dt * 1.5));
+  look.copy(AIM).applyAxisAngle(UP, att.cam).add(here.set(x, alt, 0));
+  camera.position.copy(EYE).sub(AIM).multiplyScalar(back).applyAxisAngle(UP, att.cam).add(look);
   camera.lookAt(look);
+  air.position.copy(here);
+  air.rotation.y = att.yaw;
 
   for (let i = 0; i < LINES; i++) {
     const l = lines[i];
     l.z += v * l.v * dt;
     if (l.z > 15) l.z -= 30;
-    streak.set([x + l.x, alt + l.y, l.z, x + l.x, alt + l.y, l.z + l.len], i * 6);
+    streak.set([l.x, l.y, l.z, l.x, l.y, l.z + l.len], i * 6);
   }
   streakGeo.attributes.position.needsUpdate = true;
   poppy.spin(dt, reducedMotion ? 0 : 1);
