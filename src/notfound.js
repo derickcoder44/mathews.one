@@ -40,14 +40,24 @@ const flat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roug
 const rnd = (a, b) => a + Math.random() * (b - a);
 const HALF = 34; // half-width of the strip that has things on it
 const WIDE = 130; // half-width of the ground itself, out past where the haze hides it
-const layout = { peaks: [], caps: [], trees: [], towers: [], boats: [] };
+const layout = { peaks: [], caps: [], trees: [], towers: [], tiers: [], spires: [], cars: [], boats: [] };
 
 // Where the flight path runs: it weaves the whole way round, and the valley, the
 // streets and the boats are laid out around it. u is the distance into the repeat
 // (0 at the start of the mountains); the curve closes on itself after PERIOD.
 const wrap = (u) => ((u % PERIOD) + PERIOD) % PERIOD;
 const W = (Math.PI * 2) / PERIOD;
-const valleyX = (u) => 2.4 * Math.sin(u * W * 3) + 0.6 * Math.sin(u * W * 5 + 0.8);
+const ease = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const VALLEY_X = -5; // the valley runs down the left
+const STREET_X = 5.2; // the boulevard through the city, on the right
+// A route with a reason for every move: follow the winding valley, bank right as it
+// opens out, run the length of a boulevard between the towers, ease out over the
+// sea, then swing back left to line up with the valley again.
+const valleyX = (v) => {
+  const u = wrap(v);
+  const wind = u < 52 ? 1.3 * Math.sin((u / 52) * Math.PI * 2) : 0;
+  return VALLEY_X + wind + (STREET_X - VALLEY_X) * ease(54, 84, u) - STREET_X * ease(2 * SEG - 6, 2 * SEG + 24, u) + VALLEY_X * ease(3 * SEG - 28, 3 * SEG, u);
+};
 
 // Mountains: z from 0 to -SEG. A clear valley floor along the path, walled in by
 // peaks taller than the drone flies, with the range falling away further out.
@@ -65,16 +75,39 @@ for (let i = 0; i < 260; i++) layout.trees.push({ x: rnd(-HALF, HALF), z: -rnd(0
 
 // City: z from -SEG to -2*SEG. Blocks on a street grid, tallest away from the flight path.
 const BLOCK = 2.6;
+const TINTS = [0xb9b2a6, 0x8f9aa6, 0x5f7f86, 0xc4ad8c, 0x9c6f5c, 0x6d7078, 0xd8d3c8];
 for (let gx = -15; gx <= 15; gx++) {
   for (let gz = 0; gz < Math.floor(SEG / BLOCK); gz++) {
-    if (Math.random() < 0.12) continue; // a plaza
     const x = gx * BLOCK;
     const zc = -SEG - (gz + 0.5) * BLOCK;
-    const near = Math.abs(x - valleyX(-zc)) < 4.2;
-    const h = near ? rnd(0.5, 1.9) : Math.random() < 0.18 ? rnd(4, 8.5) : rnd(0.8, 3.6);
-    const w = rnd(1.1, 1.9);
-    layout.towers.push({ x: x + rnd(-0.15, 0.15), z: zc, h, w, d: rnd(1.1, 1.9), shade: rnd(0.75, 1.15), lit: Math.random() < 0.5 });
+    const gap = Math.abs(x - valleyX(-zc)); // distance from the route at this point
+    if (gap < 2.3) continue; // the boulevard, and the way into and out of it
+    const flank = gap < 4.4; // the walls of the canyon: always there, always tall
+    if (!flank && Math.random() < 0.12) continue; // a plaza
+    const h = flank ? rnd(5, 9.5) : Math.random() < 0.2 ? rnd(4, 8.5) : rnd(0.8, 3.6);
+    const t = { x: x + rnd(-0.1, 0.1), z: zc, h, w: rnd(1.2, 1.7), d: rnd(1.3, 2.1), tint: TINTS[Math.floor(Math.random() * TINTS.length)], shade: rnd(0.8, 1.1) };
+    layout.towers.push(t);
+    // Tall ones step in towards the top, and some carry a mast with a beacon.
+    if (h > 4 && Math.random() < 0.7) {
+      const th = h * rnd(0.15, 0.35);
+      layout.tiers.push({ ...t, y: h, h: th, w: t.w * rnd(0.5, 0.75), d: t.d * rnd(0.5, 0.75) });
+      if (Math.random() < 0.5) layout.spires.push({ x: t.x, z: t.z, y: h + th, h: rnd(0.8, 2.2) });
+    }
   }
+}
+
+// Traffic on the boulevard: two lanes each way, wrapping within the city's length.
+const PAINT = [0xd94b3d, 0xf2c230, 0xf1efe9, 0x2f6fb0, 0x1f1f22, 0x7bbf6a, 0xe8873a];
+for (let i = 0; i < 46; i++) {
+  const lane = Math.floor(Math.random() * 4); // 0,1 towards the sea; 2,3 away from it
+  const away = lane >= 2;
+  layout.cars.push({
+    lane: (away ? 1 : -1) * (0.45 + (lane % 2) * 0.75),
+    u: rnd(0, SEG),
+    v: (away ? 1 : -1) * rnd(7, 13),
+    paint: PAINT[Math.floor(Math.random() * PAINT.length)],
+    len: rnd(0.8, 1.15),
+  });
 }
 
 // Ocean: z from -2*SEG to -3*SEG. A few boats; the swell is animated below.
@@ -93,9 +126,31 @@ const geo = {
 };
 const mats = {
   rock: flat(0x6f7568), snow: flat(0xf1efe9), tree: flat(0x3f5a40), grass: flat(0x56664a),
-  tower: flat(0x8d8a84, { roughness: 0.7 }), street: flat(0x2f2e2c),
+  street: flat(0x2f2e2c), mast: flat(0x8d8a84), beacon: new THREE.MeshBasicMaterial({ color: 0xff4a3a }), car: flat(0xffffff, { roughness: 0.5 }),
   sea: flat(0x2f6f8f, { roughness: 0.3, metalness: 0.25 }), boat: flat(0xf1efe9),
 };
+// Tower walls carry a grid of windows, some lit; roofs are plain.
+function windows() {
+  const cv = document.createElement('canvas');
+  cv.width = 64;
+  cv.height = 128;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, 64, 128);
+  for (let r = 0; r < 14; r++) {
+    for (let col = 0; col < 5; col++) {
+      const lit = Math.random();
+      g.fillStyle = lit < 0.42 ? '#ffd9a0' : lit < 0.5 ? '#bfe3ff' : '#1d2126';
+      g.fillRect(4 + col * 12, 5 + r * 9, 8, 5);
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const wall = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, emissive: 0xffffff, emissiveMap: windows(), emissiveIntensity: 0.85 });
+const roof = flat(0x77736c);
+mats.tower = [wall, wall, roof, roof, wall, wall]; // +x, -x, +y, -y, +z, -z
 const M = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
 const E = new THREE.Euler();
@@ -117,6 +172,7 @@ const ground = (parent, mat, k) => {
   g.position.set(0, 0, -(k + 0.5) * SEG);
   parent.add(g);
 };
+const traffic = []; // each tile's cars, moved every frame
 function buildTile() {
   const tile = new THREE.Group();
   ground(tile, mats.grass, 0);
@@ -127,7 +183,16 @@ function buildTile() {
   instanced(tile, geo.peak, mats.rock, layout.peaks, (p) => { P.set(p.x, p.h / 2, p.z); E.set(0, p.rot, 0); S.set(p.r, p.h, p.r); }, (p) => C.set(0xffffff).multiplyScalar(p.shade));
   instanced(tile, geo.peak, mats.snow, layout.caps, (p) => { P.set(p.x, p.h * 0.86, p.z); E.set(0, p.rot, 0); S.set(p.r * 0.3, p.h * 0.3, p.r * 0.3); });
   instanced(tile, geo.tree, mats.tree, layout.trees, (t) => { P.set(t.x, 0.27 * t.s, t.z); E.set(0, 0, 0); S.setScalar(t.s); });
-  instanced(tile, geo.box, mats.tower, layout.towers, (t) => { P.set(t.x, t.h / 2, t.z); E.set(0, 0, 0); S.set(t.w, t.h, t.d); }, (t) => C.set(t.lit ? 0xfff1d6 : 0xffffff).multiplyScalar(t.shade));
+  const block = (t) => { P.set(t.x, (t.y ?? 0) + t.h / 2, t.z); E.set(0, 0, 0); S.set(t.w, t.h, t.d); };
+  const paint = (t) => C.set(t.tint).multiplyScalar(t.shade);
+  instanced(tile, geo.box, mats.tower, layout.towers, block, paint);
+  instanced(tile, geo.box, mats.tower, layout.tiers, block, paint);
+  instanced(tile, geo.box, mats.mast, layout.spires, (p) => { P.set(p.x, p.y + p.h / 2, p.z); E.set(0, 0, 0); S.set(0.05, p.h, 0.05); });
+  instanced(tile, geo.box, mats.beacon, layout.spires, (p) => { P.set(p.x, p.y + p.h, p.z); E.set(0, 0, 0); S.setScalar(0.13); });
+  const cars = new THREE.InstancedMesh(geo.box, mats.car, layout.cars.length);
+  layout.cars.forEach((c, i) => cars.setColorAt(i, C.set(c.paint)));
+  tile.add(cars);
+  traffic.push(cars);
   instanced(tile, geo.box, mats.boat, layout.boats, (b) => { P.set(b.x, 0.2, b.z); E.set(0, b.rot, 0); S.set(0.5, 0.4, 1.5); });
   return tile;
 }
@@ -137,6 +202,19 @@ for (let k = -1; k <= 1; k++) {
   const tile = buildTile();
   tile.position.z = -k * PERIOD;
   field.add(tile);
+}
+
+// Cars drive along the boulevard, following its line, and wrap at the city limits.
+function drive(dt) {
+  for (const c of layout.cars) c.u = (((c.u + c.v * dt) % SEG) + SEG) % SEG;
+  layout.cars.forEach((c, i) => {
+    const u = SEG + c.u;
+    P.set(valleyX(u) + c.lane, 0.13, -u);
+    S.set(0.42, 0.26, c.len);
+    M.compose(P, Q.identity(), S);
+    for (const cars of traffic) cars.setMatrixAt(i, M);
+  });
+  for (const cars of traffic) cars.instanceMatrix.needsUpdate = true;
 }
 
 // The swell: a few crossing wave trains. The pattern repeats across the surface's
@@ -156,10 +234,10 @@ function swell(t) {
 // How high Poppy flies along the repeat: through the valley below the peaks, up
 // and over the city, then down to skim the waves.
 const smooth = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const VALLEY = 2.3, CITY = 4.4, SEA = 1.1;
+const VALLEY = 2.3, CITY = 3.0, SEA = 1.1; // the city is flown below the rooftops
 const altitude = (v) => {
   const u = wrap(v);
-  return VALLEY + (CITY - VALLEY) * smooth(SEG - 18, SEG + 14, u) - (CITY - SEA) * smooth(2 * SEG - 22, 2 * SEG + 30, u) + (VALLEY - SEA) * smooth(3 * SEG - 30, 3 * SEG, u) + 0.15 * Math.sin(u * W * 5);
+  return VALLEY + (CITY - VALLEY) * smooth(SEG - 18, SEG + 14, u) - (CITY - SEA) * smooth(2 * SEG - 22, 2 * SEG + 30, u) + (VALLEY - SEA) * smooth(3 * SEG - 30, 3 * SEG, u) ;
 };
 
 // Speed lines in the air around the drone.
@@ -220,6 +298,7 @@ stage.onFrame = (dt, t) => {
   field.position.z = travelled;
 
   swell(t);
+  drive(reducedMotion ? 0 : dt);
 
   // Where the drone is: on the path, at the height the terrain below calls for.
   const alt = altitude(travelled);
@@ -232,7 +311,7 @@ stage.onFrame = (dt, t) => {
   drone.rotation.order = 'YXZ';
   drone.rotation.y = -Math.atan(slope); // nose along the path
   drone.rotation.x = -0.42 + climb * 0.35 + Math.sin(t * 3.3) * 0.02; // nose up in the climb, further down in the dive
-  drone.rotation.z = THREE.MathUtils.clamp(-curve * 9, -0.3, 0.3) + Math.sin(t * 2.1) * 0.04; // bank into each turn
+  drone.rotation.z = THREE.MathUtils.clamp(-curve * 11, -0.45, 0.45) + Math.sin(t * 2.1) * 0.04; // bank into each turn
 
   // The camera rides along behind and to one side.
   look.set(x, alt, 0).add(AIM); // locked to the drone, so it stays centred and sharp
