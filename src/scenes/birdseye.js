@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createStage, addStudio, createHud, reducedMotion } from '../stage.js';
-import { createPoppy } from './poppy.js';
+import { createQuad } from '../quad.js';
 import { tint } from '../theme.js';
 
 const ACCENT = 0xe84a9c; // this project's accent, matched in style.css
@@ -154,26 +154,9 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
   scene.add(scout);
 
   // ---- Drone ---------------------------------------------------------------
-  // Poppy with its camera payload. The scene is not to scale, so it is drawn large.
-  // `quad` is the flight frame: its origin sits 0.2 above the feet, and the model is
-  // turned so its nose points along +X, the direction the first pass is flown.
-  const poppy = createPoppy(ACCENT);
-  const { spin } = poppy;
-  poppy.group.scale.setScalar(1.3);
-  poppy.group.rotation.y = -Math.PI / 2;
-  poppy.group.position.y = -0.2;
-  const quad = new THREE.Group();
-  quad.add(poppy.group);
+  const { quad, spin } = createQuad(ACCENT);
+  quad.scale.setScalar(2.4);
   scene.add(quad);
-  // The payload's four colour lenses, in the order of CAMS, and where they are right now.
-  const lenses = poppy.lenses;
-  const lensAt = CAMS.map(() => new THREE.Vector3());
-  const ppos = new THREE.Vector3(); // underside of the payload: where every image is taken from
-  function sightFromPayload() {
-    quad.updateMatrixWorld(true);
-    poppy.payload.getWorldPosition(ppos);
-    lenses.forEach((l, c) => l.getWorldPosition(lensAt[c]));
-  }
   const frameMat = tint(new THREE.LineBasicMaterial({ transparent: true }), 'ink');
   const frames = CAMS.map(() => {
     const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([0, 1, 2, 3].map(() => new THREE.Vector3())), frameMat);
@@ -375,9 +358,8 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
         stop++;
       }
       quad.position.copy(dpos);
-      sightFromPayload(); // one frame behind on the lean, which is too small to see
       if (trailN < TRAIL) {
-        trailGeo.attributes.position.setXYZ(trailN++, ppos.x, ppos.y, ppos.z);
+        trailGeo.attributes.position.setXYZ(trailN++, dpos.x, dpos.y - 0.1, dpos.z);
         trailGeo.attributes.position.needsUpdate = true;
         trailGeo.setDrawRange(0, trailN);
       }
@@ -397,7 +379,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
           [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz], i) => {
             const g = cast(dpos, cx * TILT + sx * HALF, cz * TILT + sz * HALF);
             a.setXYZ(i, g.x, g.y + 0.03, g.z);
-            r.setXYZ((c * 4 + i) * 2, lensAt[c].x, lensAt[c].y, lensAt[c].z);
+            r.setXYZ((c * 4 + i) * 2, dpos.x, dpos.y - 0.1, dpos.z);
             r.setXYZ((c * 4 + i) * 2 + 1, g.x, g.y + 0.03, g.z);
           });
           a.needsUpdate = true;
@@ -415,7 +397,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
         if (near) {
           focus = near;
           const sp = sight.geometry.attributes.position;
-          sp.setXYZ(0, ppos.x, ppos.y, ppos.z);
+          sp.setXYZ(0, dpos.x, dpos.y - 0.1, dpos.z);
           sp.setXYZ(1, near.g.position.x, near.g.position.y + 0.14, near.g.position.z);
           sp.needsUpdate = true;
           sight.visible = true;
@@ -443,10 +425,10 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
             if (!inView(dpos, mk.g.position.x, mk.g.position.z)) continue;
             if (mk.views >= VIEWS) continue;
             const n = (mk.id * VIEWS + mk.views) * 2;
-            va.setXYZ(n, ppos.x, ppos.y, ppos.z);
+            va.setXYZ(n, dpos.x, dpos.y - 0.1, dpos.z);
             va.setXYZ(n + 1, mk.g.position.x, mk.g.position.y + 0.14, mk.g.position.z);
             va.needsUpdate = true;
-            m4.makeTranslation(ppos.x, ppos.y, ppos.z);
+            m4.makeTranslation(dpos.x, dpos.y - 0.1, dpos.z);
             shotDots.setMatrixAt(shotDots.count++, m4);
             shotDots.instanceMatrix.needsUpdate = true;
             mk.views++;
