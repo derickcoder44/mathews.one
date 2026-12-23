@@ -290,6 +290,10 @@ a.pill:hover, a.pill:focus-visible { border-color: var(--accent); color: var(--a
   font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
 }
 
+.footer__made { display: grid; gap: 6px; justify-items: end; text-align: right; }
+.footer__made a { text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; transition: color 0.2s, border-color 0.2s; }
+.footer__made a:hover, .footer__made a:focus-visible { color: var(--ink); border-color: var(--ink); }
+
 /* ---------- Small screens ---------- */
 @media (max-width: 860px) {
   :root { --radius: 26px; }

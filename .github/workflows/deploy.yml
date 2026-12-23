@@ -53,6 +53,8 @@ jobs:
     permissions:
       contents: read
       id-token: write # to ask GitHub for the OIDC token AWS trusts
+    outputs:
+      checked: ${{ steps.smoke.outcome }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -92,3 +94,103 @@ jobs:
         # The main site, then the guest sites in sites/. Never MathewsOneGithubDeploy:
         # that one sets this pipeline's own permissions and is deployed by hand.
         run: npx cdk deploy MathewsOneCert MathewsOneSite MathewsOneCert-guests MathewsOneSite-guests --require-approval never
+
+      # Is what is live exactly what was built, and does the site behave? If not,
+      # the jobs below put the previous version back.
+      - name: Check the live site
+        id: smoke
+        run: tools/smoke.sh https://derick.mathews.one dist mathews.one sites
+
+  # ---- Rollback: only if the deployment went through and the live check failed ----
+  # The same two-job split as above, on the commit that was live before this push.
+  rollback-build:
+    needs: deploy
+    if: ${{ always() && needs.deploy.outputs.checked == 'failure' && github.event.before && github.event.before != '0000000000000000000000000000000000000000' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.before }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Build the previous version
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site-previous
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  rollback:
+    needs: [deploy, rollback-build]
+    if: ${{ always() && needs.rollback-build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.before }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: site-previous
+          path: dist
+
+      - name: Install CDK
+        working-directory: infra
+        run: npm ci --ignore-scripts
+
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-west-2
+          role-session-name: github-rollback-${{ github.run_id }}
+          mask-aws-account-id: true
+
+      # Whatever stacks that version had, other than the pipeline's own role.
+      - name: Put the previous version back
+        working-directory: infra
+        env:
+          HOSTED_ZONE_ID: ${{ secrets.HOSTED_ZONE_ID }}
+        run: |
+          stacks=$(npx cdk list | grep '^MathewsOne' | grep -v '^MathewsOneGithubDeploy$' | tr '\n' ' ')
+          echo "Rolling back: $stacks"
+          npx cdk deploy $stacks --require-approval never
+
+      - name: Check the live site again
+        run: |
+          if [ -x tools/smoke.sh ]; then
+            if [ -d sites ]; then tools/smoke.sh https://derick.mathews.one dist mathews.one sites; else tools/smoke.sh https://derick.mathews.one dist; fi
+          else
+            curl -fsS -o /dev/null https://derick.mathews.one/
+          fi
+
+      - name: Say what happened
+        run: |
+          {
+            echo "### Rolled back"
+            echo "The live check failed after deploying \`${GITHUB_SHA::7}\`, so the site was put back to \`${BEFORE::7}\`."
+            echo "The commit is still on main: fix it or revert it, or the next push will deploy it again."
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          BEFORE: ${{ github.event.before }}
+
