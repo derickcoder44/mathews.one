@@ -25,10 +25,10 @@ import { createPoppy } from './scenes/poppy.js';
  */
 const SPEED = 34; // m/s over the ground
 const SOUND = 70; // u where the Sound meets the waterfront
-const CITY_END = 150; // downtown gives way to Lake Washington
-const LAKE_END = 198; // the lake's far shore
-const PERIOD = 320;
-const BRIDGE_U = 176;
+const CITY_END = 210; // downtown gives way to Lake Washington
+const LAKE_END = 258; // the lake's far shore
+const PERIOD = 380;
+const BRIDGE_U = 236;
 const HALF = 34; // half-width of the strip that has things on it
 const WIDE = 130; // half-width of the ground itself, out past where the haze hides it
 
@@ -38,7 +38,7 @@ camera.far = 160;
 camera.updateProjectionMatrix();
 addStudio(scene, { shadowSize: 3, shadowOpacity: 0.22, lightPos: [3, 12, -2] });
 // Distant terrain fades into a hazy sky: dusk in the dark theme, overcast daylight in the light one.
-scene.fog = new THREE.Fog(0x000000, 18, 74);
+scene.fog = new THREE.Fog(0x000000, 24, 92);
 scene.background = new THREE.Color();
 const matchPage = () => {
   scene.fog.color.set(document.documentElement.dataset.theme === 'dark' ? 0x2b3440 : 0xcbd8e0);
@@ -57,8 +57,8 @@ const ease = (a, b, x) => {
 // The route. Straight in over the water and up a downtown street; where the street
 // ends it simply climbs over the rooftops rather than dodging round them.
 const BLOCK = 2.6;
-const VALLEY_FROM = 212;
-const VALLEY_TO = 300;
+const VALLEY_FROM = 272;
+const VALLEY_TO = 360;
 const SWING = 40; // how far the route is carried sideways by the turn over the lake
 const pathX = (v) => {
   const u = wrap(v);
@@ -74,11 +74,12 @@ const pathX = (v) => {
 // Height: skimming the Sound, below the rooftops downtown, low over the lake,
 // then up into the valley and back down to the water.
 const LOW = 1.1, STREET = 3.0, OVER = 7.2, LAKE = 1.35, VALLEY = 2.4;
-const STREET_END = 104; // the street being flown stops here; from then on it is over the roofs
+const STREET_END = 160; // the street being flown stops here, and Poppy goes over the roofs
+const RESUME = 178; // to drop back into a street on the far side, the one the Spheres are on
 const altitude = (v) => {
   const u = wrap(v);
   return (
-    LOW + (STREET - LOW) * ease(SOUND - 10, SOUND + 14, u) + (OVER - STREET) * ease(STREET_END - 34, STREET_END + 18, u) + (LAKE - OVER) * ease(CITY_END - 22, CITY_END + 26, u) +
+    LOW + (STREET - LOW) * ease(SOUND - 10, SOUND + 14, u) + (OVER - STREET) * ease(STREET_END - 34, STREET_END + 18, u) + (STREET - OVER) * ease(RESUME - 14, RESUME + 8, u) + (LAKE - STREET) * ease(CITY_END - 8, CITY_END + 24, u) +
     (VALLEY - LAKE) * ease(LAKE_END - 4, LAKE_END + 18, u) + (LOW - VALLEY) * ease(PERIOD - 28, PERIOD, u)
   );
 };
@@ -98,7 +99,8 @@ for (let i = 0; i < 26; i++) {
 for (let i = 0; i < 3; i++) layout.ferries.push({ side: (i % 2 ? 1 : -1) * rnd(8.5, 18), z: -rnd(8, SOUND - 14), rot: rnd(-0.5, 0.5) + Math.PI / 2 });
 for (let i = 0; i < 7; i++) layout.boats.push({ side: (Math.random() < 0.5 ? -1 : 1) * rnd(3.5, 24), z: -rnd(4, SOUND - 8), rot: rnd(0, 3) });
 // The waterfront piers, reaching out from the seawall.
-for (const x of [-14.5, -9.5, -4.6, 4.6, 9.5, 14.5]) layout.piers.push({ x, len: rnd(5, 7.5) });
+const SHEDS = [0x9c3b2e, 0x4f8f86, 0xd9cfb8, 0x7c5a44, 0x8a9aa0];
+for (const x of [-14.5, -9.5, -4.6, 4.6, 9.5, 14.5]) layout.piers.push({ x, len: x === 4.6 ? 8.5 : rnd(5, 7.5), paint: SHEDS[Math.floor(Math.random() * SHEDS.length)] });
 
 // Downtown: narrow, uneven streets. Every fifth row is a cross street.
 const TINTS = [0xb9b2a6, 0x8f9aa6, 0x5f7f86, 0xc4ad8c, 0x9c6f5c, 0x6d7078, 0xd8d3c8];
@@ -107,26 +109,33 @@ const ROWS = Math.floor((CITY_END - CITY_FROM) / BLOCK);
 const rowZ = (gz) => -(CITY_FROM + (gz + 0.5) * BLOCK);
 const isCross = (gz) => gz % 5 === 3;
 // Landmarks get their own lots: [x, u, clear radius].
-const NEEDLE = [-4.9, 92]; // close by on the left
-const SPHERES = [5.2, 126]; // and the Spheres below on the right, once over the rooftops
-const SMITH = [5.6, 82];
-const COLUMBIA = [6.6, 140];
-const lots = [[...NEEDLE, 3.2], [...SMITH, 1.6], [...COLUMBIA, 2.2], [...SPHERES, 3.6]];
+// Seattle Center sits apart from the towers, north of downtown: lawns and low
+// pavilions with the Needle standing clear of everything. The route runs along its edge.
+const CENTER = { x0: -22, x1: -2.1, u0: 73.5, u1: 128 };
+const NEEDLE = [-9.5, 106];
+const SPHERES = [4.9, 193]; // in among Amazon's dark glass towers, passed after the climb
+const SMITH = [6.0, 92];
+const COLUMBIA = [7.2, 150];
+const lots = [[...SMITH, 1.6], [...COLUMBIA, 2.2], [...SPHERES, 5.4]];
 for (let gx = -15; gx <= 15; gx++) {
   for (let gz = 0; gz < ROWS; gz++) {
     if (isCross(gz)) continue;
     const x = gx * BLOCK + rnd(-0.25, 0.25);
     const z = rowZ(gz) + rnd(-0.2, 0.2);
     const gap = Math.abs(x - pathX(-z)); // distance from the route at this point
-    const over = -z > STREET_END; // past the end of the street: roofs to fly over
-    if (gap < 1.85 && !over) continue; // the street being flown
+    const over = -z > STREET_END && -z < RESUME; // between the two streets: roofs to fly over
+    const amazon = -z >= RESUME; // the last blocks are Amazon's dark glass
+    if (gap < (amazon ? 2.1 : 1.85) && !over) continue; // the street being flown
     if (lots.some(([lx, lu, r]) => Math.hypot(x - lx, -z - lu) < r)) continue;
+    if (x > CENTER.x0 && x < CENTER.x1 && -z > CENTER.u0 && -z < CENTER.u1) continue;
+    if (x > 1.2 && x < 10.2 && -z > RESUME - 2 && -z < 201) continue; // the Spheres' open plaza
+    const sightline = x > -1 && x < 10 && -z > 160 && -z <= RESUME - 2; // kept low so the Spheres show from the rooftops
     const flank = gap < 3.6 && !over; // what lines it: mostly tall, never regular
     const under = gap < 4.5 && over; // what the route passes over: kept below it
     if (!flank && Math.random() < 0.1) continue; // a plaza
     const edge = Math.min(1, (-z - CITY_FROM) / 14, (CITY_END - -z) / 10); // low-rise at the water's edge
-    const h = (under ? rnd(1.6, 3.9) : flank ? (Math.random() < 0.25 ? rnd(2.2, 4) : rnd(4.5, 10)) : Math.random() < 0.2 ? rnd(4, 8.5) : rnd(0.8, 3.6)) * (0.35 + 0.65 * edge);
-    const t = { x, z, h, w: flank ? rnd(0.9, 1.25) : rnd(1.1, 1.8), d: rnd(1.2, 2.2), tint: TINTS[Math.floor(Math.random() * TINTS.length)], shade: rnd(0.8, 1.1) };
+    const h = (sightline ? rnd(1.0, 2.4) : under ? rnd(1.6, 3.9) : flank ? (Math.random() < 0.25 ? rnd(2.2, 4) : rnd(4.5, 10)) : Math.random() < 0.2 ? rnd(4, 8.5) : rnd(0.8, 3.6)) * (0.35 + 0.65 * edge);
+    const t = { x, z, h, w: flank ? rnd(0.9, 1.25) : rnd(1.1, 1.8), d: rnd(1.2, 2.2), tint: amazon && flank ? 0x33434f : TINTS[Math.floor(Math.random() * TINTS.length)], shade: rnd(0.8, 1.1) };
     layout.towers.push(t);
     if (h > 4 && Math.random() < 0.7) {
       const th = h * rnd(0.15, 0.35);
@@ -134,6 +143,10 @@ for (let gx = -15; gx <= 15; gx++) {
       if (Math.random() < 0.4) layout.spires.push({ x: t.x, z: t.z, y: h + th, h: rnd(0.8, 2) });
     }
   }
+}
+// Amazon's towers: tall, dark, striped glass, standing round the Spheres.
+for (const [x, u, h] of [[11.6, 186, 10.5], [11.4, 196, 8.6], [5.2, 203.5, 9.2], [-5.2, 190, 9.8]]) {
+  layout.towers.push({ x, z: -u, h, w: 2.3, d: 2.6, tint: 0x33434f, shade: 1 });
 }
 // Columbia Center: the tall dark one. Smith Tower: white, with its pyramid.
 layout.towers.push({ x: COLUMBIA[0], z: -COLUMBIA[1], h: 13.5, w: 2.1, d: 2.1, tint: 0x3a3f48, shade: 1 });
@@ -146,7 +159,7 @@ layout.tiers.push({ x: SMITH[0], z: -SMITH[1], y: 3.2, h: 3.4, w: 0.95, d: 0.95,
 const PAINT = [0xd94b3d, 0xf2c230, 0xf1efe9, 0x2f6fb0, 0x1f1f22, 0x7bbf6a, 0xe8873a];
 const pick = () => PAINT[Math.floor(Math.random() * PAINT.length)];
 const RUN = STREET_END - CITY_FROM; // the flown street's length
-for (let i = 0; i < 16; i++) {
+for (let i = 0; i < 28; i++) {
   const away = Math.random() < 0.5;
   layout.cars.push({ lane: away ? 0.36 : -0.36, u: rnd(0, RUN), v: (away ? 1 : -1) * rnd(6, 11), paint: pick(), len: rnd(0.7, 0.95) });
 }
@@ -164,7 +177,9 @@ for (let i = 0; i < 1500; i++) {
   const u = rnd(LAKE_END + 0.5, PERIOD - 1);
   const thin = u > PERIOD - 14 ? (PERIOD - u) / 14 : 1;
   if (Math.random() > thin) continue;
-  layout.trees.push({ x: pathX(u) + rnd(-HALF, HALF), z: -u, s: rnd(0.9, 2.1) });
+  const off = rnd(-HALF, HALF);
+  if (Math.abs(off) < 1.9) continue; // none in Poppy's way
+  layout.trees.push({ x: pathX(u) + off, z: -u, s: rnd(0.9, 2.1) });
 }
 // A few along the city's lake shore, and on Mercer Island's worth of green by the bridge.
 for (let i = 0; i < 60; i++) layout.trees.push({ x: rnd(-HALF, HALF), z: -rnd(CITY_END - 1.5, CITY_END + 0.5), s: rnd(0.8, 1.5) });
@@ -180,7 +195,7 @@ for (let i = 0; i < 260; i++) {
   layout.peaks.push(p);
   if (h > 5) layout.caps.push(p);
 }
-const RAINIER = { x: pathX(268) + 33, z: -268, h: 25, r: 21 }; // dead ahead after the turn, then sliding by on the right
+const RAINIER = { x: pathX(328) + 33, z: -328, h: 25, r: 21 }; // dead ahead after the turn, then sliding by on the right
 for (const b of [...layout.ferries, ...layout.boats]) b.x = pathX(-b.z) + b.side; // clear of the route
 
 /* ---------- geometry and materials ---------- */
@@ -199,7 +214,8 @@ const mats = {
   car: flat(0xffffff, { roughness: 0.5 }), sea: flat(0x2f6a86, { roughness: 0.3, metalness: 0.25 }),
   lake: new THREE.MeshStandardMaterial({ color: 0x3b7f97, roughness: 0.22, metalness: 0.3 }),
   white: flat(0xf1efe9, { roughness: 0.6 }), green: flat(0x1f6b4a), wood: flat(0x6b5440), deck: flat(0x8f8d88),
-  glow: new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), link: flat(0x1f6fb5, { roughness: 0.5 }),
+  glow: new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), paint: flat(0xffffff), plaza: flat(0x8f8b83),
+  chrome: flat(0xc9ccd0, { roughness: 0.25, metalness: 0.8 }), glass: flat(0x6f8f9a, { roughness: 0.2, metalness: 0.4 }), link: flat(0x1f6fb5, { roughness: 0.5 }),
 };
 // Tower walls carry a grid of windows, some lit; roofs are plain.
 function windows() {
@@ -256,25 +272,66 @@ const cap = (p, f) => { P.set(p.x, p.h * (1 - f / 2) + 0.01, p.z); E.set(0, p.ro
 function spaceNeedle() {
   const g = new THREE.Group();
   const cyl = (rt, rb, h, y, mat = mats.white, seg = 14) => part(g, new THREE.CylinderGeometry(rt, rb, h, seg), mat, 0, y + h / 2, 0);
-  cyl(0.2, 0.95, 5.2, 0); // the legs, pinched at the waist
-  cyl(0.34, 0.2, 3.6, 5.2); // and flaring again toward the top
-  cyl(1.75, 0.55, 0.42, 8.8); // underside of the saucer
-  cyl(1.9, 1.9, 0.12, 9.22); // the halo
-  cyl(1.55, 1.75, 0.3, 9.34, mats.glow); // the lit observation deck
-  cyl(0.55, 1.6, 0.42, 9.64); // the roof
-  cyl(0.05, 0.12, 1.9, 10.06, mats.mast, 6);
-  part(g, geo.box, mats.beacon, 0, 12.0, 0, 0.14, 0.14, 0.14);
+  // Three pairs of slender legs, leaning in to a narrow waist and flaring again under the saucer.
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.5;
+    const leg = new THREE.Group();
+    leg.rotation.y = a;
+    part(leg, geo.box, mats.white, 0.52, 2.7, 0, 0.16, 5.5, 0.34).rotation.z = 0.115;
+    part(leg, geo.box, mats.white, 0.42, 7.1, 0, 0.14, 3.5, 0.3).rotation.z = -0.1;
+    g.add(leg);
+  }
+  cyl(0.17, 0.17, 8.8, 0, mats.mast, 8); // the lift core
+  cyl(0.3, 0.3, 0.1, 1.9); // the low ring
+  cyl(1.7, 0.6, 0.4, 8.8); // underside of the saucer
+  cyl(1.95, 1.95, 0.08, 9.2, mats.glow, 28); // the halo, lit
+  cyl(1.5, 1.72, 0.3, 9.28, mats.glow, 28); // the observation deck
+  cyl(0.5, 1.62, 0.4, 9.58); // the roof
+  cyl(0.2, 0.34, 0.5, 9.98);
+  cyl(0.03, 0.09, 2.0, 10.48, mats.mast, 6);
+  part(g, geo.box, mats.beacon, 0, 12.5, 0, 0.14, 0.14, 0.14);
+  return g;
+}
+// Seattle Center round the Needle's feet: lawn, the International Fountain, MoPOP's
+// crumpled metal, the Science Center's arches, the arena's sloped roof.
+function seattleCenter() {
+  const g = new THREE.Group();
+  const w = CENTER.x1 - CENTER.x0, d = CENTER.u1 - CENTER.u0;
+  const lawn = part(g, new THREE.PlaneGeometry(w, d), mats.grass, (CENTER.x0 + CENTER.x1) / 2, 0.03, -(CENTER.u0 + CENTER.u1) / 2);
+  lawn.rotation.x = -Math.PI / 2;
+  // The fountain: a wide bowl with a silver dome and its jets.
+  part(g, new THREE.CylinderGeometry(1.9, 2.1, 0.08, 28), mats.street, -14, 0.08, -112);
+  part(g, new THREE.SphereGeometry(0.6, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mats.chrome, -14, 0.1, -112);
+  for (let i = 0; i < 7; i++) part(g, geo.box, mats.white, -14 + Math.cos(i * 0.9) * 0.5, 0.9, -112 + Math.sin(i * 0.9) * 0.5, 0.03, rnd(0.5, 1.1), 0.03);
+  // MoPOP, next to the Needle.
+  const blob = new THREE.IcosahedronGeometry(1, 1);
+  for (const [color, x, z, sx, sy, sz] of [[0x7b3fa0, -4.4, -107.5, 1.5, 0.9, 1.3], [0xb5332f, -5.4, -110.6, 1.3, 1.05, 1.6], [0xb8bcc2, -3.7, -110.4, 1.2, 0.8, 1.2], [0xc9a23f, -4.6, -113.2, 1.4, 0.75, 1.1], [0x6aa7d8, -6.4, -113, 1.0, 0.65, 1.0]]) {
+    part(g, blob, flat(color, { roughness: 0.3, metalness: 0.65 }), x, sy * 0.5, z, sx, sy, sz).rotation.y = rnd(0, 3);
+  }
+  // Pacific Science Center: white courtyard buildings and five tall arches over a pool.
+  part(g, geo.box, mats.lake, -13.5, 0.05, -90, 4.2, 0.06, 3.4);
+  for (const [x, z, sx, sz] of [[-16.6, -90, 1.4, 5.2], [-13.5, -86.6, 5.6, 1.3], [-10.6, -91, 1.2, 3.2]]) part(g, geo.box, mats.white, x, 0.4, z, sx, 0.8, sz);
+  const arch = new THREE.TorusGeometry(0.5, 0.045, 5, 16, Math.PI);
+  for (let i = 0; i < 5; i++) part(g, arch, mats.white, -14.6 + (i % 3) * 1.1, 0.1, -89.4 - Math.floor(i / 3) * 1.3, 1, 5.2, 1).rotation.y = (i % 2) * (Math.PI / 2);
+  // The arena, half sunk under its big sloped roof.
+  part(g, geo.box, mats.glass, -15.5, 0.35, -121.5, 4.6, 0.7, 4.6);
+  part(g, new THREE.ConeGeometry(3.6, 1.5, 4), mats.street, -15.5, 1.45, -121.5).rotation.y = Math.PI / 4;
+  // Low pavilions and trees.
+  for (const [x, z, sx, sz] of [[-8.6, -118.5, 3.4, 2.0], [-18.4, -103, 2.2, 3.6], [-10, -96.4, 2.4, 1.4]]) part(g, geo.box, mats.white, x, 0.35, z, sx, 0.7, sz);
+  const trees = [];
+  for (let i = 0; i < 46; i++) trees.push({ x: rnd(CENTER.x0 + 1, CENTER.x1 - 0.6), z: -rnd(CENTER.u0 + 1, CENTER.u1 - 1) });
+  instanced(g, geo.tree, mats.tree, trees.filter((t) => Math.hypot(t.x - NEEDLE[0], -t.z - NEEDLE[1]) > 2.2 && Math.hypot(t.x + 14, t.z + 112) > 2.4), (t) => { P.set(t.x, 0.42, t.z); E.set(0, 0, 0); S.setScalar(1.35); });
   return g;
 }
 // The Spheres: three glass domes of pentagonal panels, lit from inside, in a row.
 function spheres() {
   const g = new THREE.Group();
-  const glass = new THREE.MeshStandardMaterial({ color: 0x9fd6cf, roughness: 0.15, metalness: 0.2, flatShading: true, emissive: 0x6fae7a, emissiveIntensity: 0.45, transparent: true, opacity: 0.9 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x9fd6cf, roughness: 0.15, metalness: 0.2, flatShading: true, emissive: 0x4f9a68, emissiveIntensity: 0.6, transparent: true, opacity: 0.72 });
   const frame = new THREE.LineBasicMaterial({ color: 0xf1efe9 });
-  for (const [z, r] of [[-2.1, 1.15], [0, 1.6], [2.1, 1.15]]) {
+  for (const [z, r] of [[-1.85, 1.2], [0, 1.6], [1.85, 1.2]]) {
     const ball = new THREE.IcosahedronGeometry(r, 1);
     part(g, ball, glass, 0, r * 0.62, z);
-    const ribs = new THREE.LineSegments(new THREE.EdgesGeometry(ball), frame);
+    const ribs = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(r * 1.01, 2)), frame);
     ribs.position.set(0, r * 0.62, z);
     g.add(ribs);
     part(g, new THREE.ConeGeometry(0.28, 0.9, 5), mats.tree, 0, 0.45, z); // the plants inside
@@ -283,20 +340,24 @@ function spheres() {
 }
 function greatWheel() {
   const g = new THREE.Group();
-  const R = 2.3;
+  const R = 3.3, HUB = R + 0.7;
   const wheel = new THREE.Group();
-  wheel.position.y = R + 0.9;
-  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.06, 6, 36), mats.white));
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI;
-    part(wheel, geo.box, mats.white, 0, 0, 0, 2 * R, 0.035, 0.035).rotation.z = a;
+  wheel.position.y = HUB;
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.07, 6, 48), mats.white));
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(R * 0.9, 0.03, 5, 48), mats.glow)); // the lights round the rim
+  for (let i = 0; i < 10; i++) part(wheel, geo.box, mats.white, 0, 0, 0, 2 * R, 0.03, 0.03).rotation.z = (i / 10) * Math.PI;
+  for (let i = 0; i < 21; i++) {
+    const a = (i / 21) * Math.PI * 2;
+    part(wheel, geo.box, mats.white, Math.cos(a) * (R + 0.16), Math.sin(a) * (R + 0.16), 0, 0.26, 0.3, 0.3); // gondolas
   }
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    part(wheel, geo.box, mats.glow, Math.cos(a) * R, Math.sin(a) * R, 0, 0.22, 0.22, 0.22);
-  }
+  part(wheel, new THREE.SphereGeometry(0.22, 10, 8), mats.white, 0, 0, 0);
   g.add(wheel);
-  for (const s of [-1, 1]) part(g, geo.box, mats.white, 0, (R + 0.9) / 2, s * 0.45, 0.1, R + 0.9, 0.1).rotation.x = s * 0.14;
+  // The A-frame: three legs a side, splayed along the pier and meeting at the hub.
+  for (const s of [-1, 1]) for (const lean of [-0.42, 0, 0.42]) {
+    const leg = part(g, geo.box, mats.white, Math.sin(lean) * HUB / 2, HUB / 2, s * 0.42, 0.11, HUB / Math.cos(lean), 0.11);
+    leg.rotation.z = -lean;
+    leg.rotation.x = s * 0.1;
+  }
   g.userData.wheel = wheel;
   return g;
 }
@@ -304,6 +365,7 @@ function greatWheel() {
 const traffic = []; // each tile's cars, moved every frame
 const wheels = []; // each tile's Great Wheel
 const trains = []; // each tile's Link train
+const monos = []; // each tile's monorail train
 const LINK_Z = BRIDGE_U + 1.35;
 function buildTile() {
   const tile = new THREE.Group();
@@ -331,10 +393,15 @@ function buildTile() {
 
   // The waterfront.
   instanced(tile, geo.box, mats.wood, layout.piers, (p) => { P.set(p.x, 0.16, -(SOUND - p.len / 2 + 0.5)); E.set(0, 0, 0); S.set(1.7, 0.32, p.len + 1); });
-  instanced(tile, geo.box, mats.deck, layout.piers.filter((p) => p.x !== 9.5), (p) => { P.set(p.x, 0.62, -(SOUND - p.len / 2 + 1)); E.set(0, 0, 0); S.set(1.2, 0.6, p.len * 0.6); });
+  // Each pier carries a long painted shed with a pitched roof. The Great Wheel's pier
+  // keeps its shed short, with the wheel out on the end over the water.
+  const shedLen = (p) => (p.x === 4.6 ? 3.4 : p.len * 0.62);
+  const shedZ = (p) => -(SOUND - shedLen(p) / 2 - 0.2);
+  instanced(tile, geo.box, mats.paint, layout.piers, (p) => { P.set(p.x, 0.62, shedZ(p)); E.set(0, 0, 0); S.set(1.25, 0.6, shedLen(p)); }, (p) => C.set(p.paint));
+  instanced(tile, geo.box, mats.street, layout.piers, (p) => { P.set(p.x, 0.88, shedZ(p)); E.set(0, 0, Math.PI / 4); S.set(0.8, 0.8, shedLen(p) + 0.1); });
   const wheel = greatWheel();
-  wheel.position.set(9.5, 0.3, -(SOUND - 4.2));
-  wheel.rotation.y = Math.PI / 2; // facing along the shore, as the real one does
+  wheel.position.set(4.6, 0.3, -(SOUND - 6.6));
+  wheel.rotation.y = -0.8; // nearly in line with its pier, as the real one is, but turned enough to show its face
   tile.add(wheel);
   wheels.push(wheel.userData.wheel);
 
@@ -347,10 +414,31 @@ function buildTile() {
   instanced(tile, geo.box, mats.beacon, layout.spires, (p) => { P.set(p.x, p.y + p.h, p.z); E.set(0, 0, 0); S.setScalar(0.13); });
   const needle = spaceNeedle();
   needle.position.set(NEEDLE[0], 0, -NEEDLE[1]);
+  needle.scale.setScalar(0.98);
   tile.add(needle);
+  tile.add(seattleCenter());
+  // The monorail: a raised beam from Seattle Center down the street Poppy flies, and its train.
+  const MONO = { x: -1.5, u0: 99, u1: STREET_END - 2 };
+  part(tile, geo.box, mats.mast, MONO.x, 1.02, -(MONO.u0 + MONO.u1) / 2, 0.2, 0.14, MONO.u1 - MONO.u0);
+  for (let u = MONO.u0 + 1; u < MONO.u1; u += 5.5) part(tile, geo.box, mats.mast, MONO.x, 0.5, -u, 0.14, 1.0, 0.14);
+  part(tile, geo.box, mats.white, MONO.x - 0.5, 0.55, -MONO.u0, 0.9, 1.1, 1.8); // its Seattle Center station
+  const mono = new THREE.Group();
+  for (const z of [-1.05, 1.05]) {
+    part(mono, geo.box, mats.white, 0, 0.26, z, 0.42, 0.46, 2.0);
+    part(mono, geo.box, mats.beacon, 0, 0.1, z, 0.44, 0.1, 2.02); // the red stripe
+    part(mono, geo.box, mats.glow, 0, 0.34, z, 0.44, 0.12, 1.7);
+  }
+  mono.position.set(MONO.x, 1.1, 0);
+  mono.userData = MONO;
+  tile.add(mono);
+  monos.push(mono);
   const domes = spheres();
   domes.position.set(SPHERES[0], 0, -SPHERES[1]);
+  domes.scale.setScalar(1.7);
   tile.add(domes);
+  // The Spheres' plaza and its street trees.
+  part(tile, geo.box, mats.plaza, SPHERES[0] + 0.8, 0.03, -SPHERES[1] + 4, 9, 0.05, 23);
+  for (const [dx, dz] of [[-3.2, -4], [-3.2, -1.3], [-3.2, 1.3], [-3.2, 4], [3.2, -4], [3.2, 4]]) part(tile, geo.tree, mats.tree, SPHERES[0] + dx, 0.5, -SPHERES[1] + dz, 1.5, 1.5, 1.5);
   const pyramid = part(tile, new THREE.ConeGeometry(0.72, 1.5, 4), mats.white, SMITH[0], 6.6 + 0.75, -SMITH[1]);
   pyramid.rotation.y = Math.PI / 4;
   const cars = new THREE.InstancedMesh(geo.box, mats.car, layout.cars.length);
@@ -482,14 +570,17 @@ const att = { yaw: 0, pitch: -0.4, roll: 0, cam: 0 };
 const UP = new THREE.Vector3(0, 1, 0);
 const here = new THREE.Vector3();
 // Start out over the water, with the skyline coming up (?u=170 starts elsewhere on the loop, for checking).
-let traveled = Number(new URLSearchParams(location.search).get('u')) || SOUND - 55;
+const query = new URLSearchParams(location.search);
+const HOLD = query.has('hold'); // ?u=170&hold freezes the flight there
+let traveled = Number(query.get('u')) || SOUND - 55;
 stage.onFrame = (dt, t) => {
   const v = reducedMotion ? 0 : SPEED;
-  traveled = (traveled + v * dt) % PERIOD;
+  if (!HOLD) traveled = (traveled + v * dt) % PERIOD;
   field.position.z = traveled;
   swell(t);
   drive(reducedMotion ? 0 : dt);
   for (const w of wheels) w.rotation.z = t * 0.25;
+  for (const m of monos) { const { u0, u1 } = m.userData; m.position.z = -((u0 + u1) / 2 + (u1 - u0 - 6) / 2 * Math.sin(t * 0.45)); }
   // The train crosses the lake so that it is passing under the route just as Poppy
   // goes over: its place on the bridge follows how far away the drone still is.
   const ahead = ((BRIDGE_U - traveled + PERIOD * 1.5) % PERIOD) - PERIOD / 2;
