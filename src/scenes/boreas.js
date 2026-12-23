@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /**
- * Boreas: a hand-modelled coaxial X8 (four arms, eight motors) built from primitives.
+ * Boreas: a hand-modeled coaxial X8 (four arms, eight motors) built from primitives.
  *
- * Dimensions measured off the CAD (millimetres, CAD frame: Z up, origin at the hub):
+ * Dimensions measured off the CAD (millimeters, CAD frame: Z up, origin at the hub):
  *   overall            1944 x 1944 x 534 (prop tips, feet to mast tops)
  *   arms               4 round carbon tubes, 35 OD x 889 long, axis 77 above the hub datum,
- *                      laid out as a pinwheel: each tube is offset 126 from centre, runs
+ *                      laid out as a pinwheel: each tube is offset 126 from center, runs
  *                      through the hub and butts into the side of the next one
  *   motors             coaxial pair at 736 along / 126 across each arm (1493 diagonal),
  *                      68 dia x 34 cans, mount plates 88 x 52 clamped round the tube
@@ -21,13 +21,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
  *                      carrying a 46 x 350 x 19 slotted carbon rail at +251
  *
  * The model is built in the CAD frame (mm, Z up) inside `cad`, which is rotated and scaled
- * so the returned group is in metres, Y up, feet on y = 0. Forward is -Z (CAD +Y).
+ * so the returned group is in meters, Y up, feet on y = 0. Forward is -Z (CAD +Y).
  */
 
 const ACCENT = 0xe0b01c; // this project's accent, matched in style.css
 const FLOOR = 267; // CAD datum to the underside of the feet
 const TUBE_Z = 77;
-const OFFSET = 126; // arm tube offset from the hub centre
+const OFFSET = 126; // arm tube offset from the hub center
 const MOTOR_X = 736;
 
 export function createBoreas() {
@@ -56,7 +56,7 @@ export function createBoreas() {
     return m;
   };
   const box = (parent, mat, sx, sy, sz, x, y, z) => mesh(parent, new THREE.BoxGeometry(sx, sy, sz), mat, x, y, z);
-  /** Cylinder along a CAD axis, centred at x, y, z. */
+  /** Cylinder along a CAD axis, centerd at x, y, z. */
   const cyl = (parent, mat, r, len, x, y, z, axis = 'z', seg = 28, r2 = r) => {
     const m = mesh(parent, new THREE.CylinderGeometry(r2, r, len, seg), mat, x, y, z);
     if (axis === 'z') m.rotation.x = Math.PI / 2;
@@ -192,7 +192,7 @@ export function createBoreas() {
     cyl(q, carbon, 17.5, 889, 340, y, TUBE_Z, 'x', 32);
     if (front) cyl(q, accent, 18.3, 16, 600, y, TUBE_Z, 'x', 32);
 
-    // Corner clamp where the neighbouring tube butts into this one, and its four standoffs.
+    // Corner clamp where the neighboring tube butts into this one, and its four standoffs.
     box(q, shell, 49, 67, 20.5, y, 118, 65.75);
     box(q, shell, 49, 67, 20, y, 118, 88);
     for (const [sx, sy] of [[147, 147], [147, 88], [105, 147], [105, 88]]) post(q, alloy, 3.5, sx, sy, 55.5, 98.5, 8);

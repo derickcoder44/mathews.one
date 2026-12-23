@@ -34,7 +34,7 @@ keep = [parts[i] for i in range(n) if roots[i] == best]
 print("clusters", len(set(roots)), "kept components", len(keep))
 
 whole = trimesh.util.concatenate(keep)
-centre = whole.bounding_box.centroid
+center = whole.bounding_box.centroid
 span = whole.extents
 print("extents mm", span.round(1).tolist())
 up = int(np.argmin(span))
@@ -44,7 +44,7 @@ rmax = max(span[horiz]) / 2
 groups = {"body": [], "carbon": [], "prop": []}
 for p in keep:
     e = np.sort(p.extents)
-    c = p.bounding_box.centroid - centre
+    c = p.bounding_box.centroid - center
     r = np.hypot(*c[horiz])
     flat_up = p.extents[up] < 0.12 * max(p.extents[horiz])
     if flat_up and r > 0.45 * rmax and e[2] > 150 and e[1] < 0.35 * e[2]:
@@ -58,7 +58,7 @@ for name, ps in groups.items():
     if not ps:
         continue
     g = trimesh.util.concatenate(ps)
-    g.apply_translation(-centre)
+    g.apply_translation(-center)
     g.apply_scale(0.001)
     scene.add_geometry(g, node_name=name, geom_name=name)
     print(name, len(ps), len(g.faces))

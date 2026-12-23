@@ -22,12 +22,12 @@ export async function initFlight(canvas, { hudEl, playBtn, scrub, url }) {
   const n = data.pos.length;
   const dur = (n - 1) / data.hz;
 
-  // Centre the flight on the origin and rest it on the ground.
+  // Center the flight on the origin and rest it on the ground.
   const box = new THREE.Box3();
   const pts = data.pos.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
   pts.forEach((p) => box.expandByPoint(p));
-  const centre = box.getCenter(new THREE.Vector3());
-  const offset = new THREE.Vector3(-centre.x, -box.min.y, -centre.z);
+  const center = box.getCenter(new THREE.Vector3());
+  const offset = new THREE.Vector3(-center.x, -box.min.y, -center.z);
   pts.forEach((p) => p.add(offset));
   const size = box.getSize(new THREE.Vector3());
   const span = Math.max(size.x, size.z, size.y);

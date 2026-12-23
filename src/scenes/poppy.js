@@ -2,17 +2,17 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /**
- * Poppy: a hand-modelled pinwheel quad carrying the BirdsEye camera payload, built from primitives.
+ * Poppy: a hand-modeled pinwheel quad carrying the BirdsEye camera payload, built from primitives.
  *
- * Dimensions measured off the CAD (millimetres, Z up, origin on top of the hub's upper plate).
- * The CAD's own X/Y run along the arms; everything on the centreline (flight controller,
+ * Dimensions measured off the CAD (millimeters, Z up, origin on top of the hub's upper plate).
+ * The CAD's own X/Y run along the arms; everything on the centerline (flight controller,
  * batteries, GPS, payload) sits at 45 deg to them, so the model is built in a body frame
  * u (right), v (forward), z (up) with the airframe turned 45 deg inside it. The end carrying
  * the GPS antennas is the nose (per the owner; the CAD itself does not say).
  *   overall            1289 across the prop tips x 384 tall (feet at -292, GPS tops at +92)
  *   arms               4 round carbon tubes, 20 dia x 498, axis at -27, laid out as a
- *                      pinwheel: each tube is offset 100 from centre and runs from 83 behind
- *                      the hub centre out to 415
+ *                      pinwheel: each tube is offset 100 from center and runs from 83 behind
+ *                      the hub center out to 415
  *   motors             one per arm at 378 along / 100 across (782 diagonal), 62 dia x 13 can,
  *                      on two 78 x 36 x 4 plates clamped above and below the tube
  *   props              21 in (533 dia) two-blade, disc at +19
@@ -20,34 +20,34 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
  *                      clamps between them, each gripping two tubes
  *   batteries          two 49 x 171 x 63 packs lying across the top plate, one behind the other
  *   GPS                two octagonal RTK modules flush in a 60 x 114 obround holder (+77 to +90),
- *                      in a 64 x 118 printed tray on two flared 10.8 dia posts, 90 ahead of centre, side by side
+ *                      in a 64 x 118 printed tray on two flared 10.8 dia posts, 90 ahead of center, side by side
  *   landing gear       a pair of tapered plates clamped either side of each arm at 249 along:
  *                      50 wide at the tube, 10 at the foot, 283 tall, 23 apart, slotted;
  *                      stance 536 across the diagonal, floor at -292
  *   payload plate      irregular 222 octagon at -95 to -87, on four standoffs under the hub
- *   payload case       170 across-flats octagon x 85 tall (-94 to -179), centred 52 behind centre
+ *   payload case       170 across-flats octagon x 85 tall (-94 to -179), centerd 52 behind center
  *   camera holder      150 across-flats octagon under the case, tapering over -189 to -214 to
  *                      92 across; its four cardinal faces carry the RGB cameras, each tilted
  *                      40.5 deg out from straight down (forward, back, left, right); the flat
  *                      underside has four more windows in a 44 mm square, looking straight down
- *   radar altimeter    108 x 79 x 20 box under the payload plate, 74 ahead of centre
+ *   radar altimeter    108 x 79 x 20 box under the payload plate, 74 ahead of center
  *   also               optical-flow sensor clamped on the rear-right arm at 146 along,
  *                      two 125 long telemetry antennas hanging from the hub's left edge
  *
- * The model is built in millimetres inside `cad`, which is rotated and scaled so the returned
- * group is in metres, Y up, feet on y = 0. Forward is -Z (body +v), right is +X (body +u).
+ * The model is built in millimeters inside `cad`, which is rotated and scaled so the returned
+ * group is in meters, Y up, feet on y = 0. Forward is -Z (body +v), right is +X (body +u).
  */
 
 const ACCENT = 0xe84a9c;
 const FLOOR = 292; // datum to the underside of the feet
 const TUBE_Z = -27;
-const OFFSET = 100; // arm tube offset from the hub centre
+const OFFSET = 100; // arm tube offset from the hub center
 const MOTOR_X = 378;
 const LEG_X = 249;
-const PAYLOAD_AFT = 52; // payload centre behind the hub centre
+const PAYLOAD_AFT = 52; // payload center behind the hub center
 const CAM_TILT = THREE.MathUtils.degToRad(40.5);
 
-/** A tileable 2x2 twill carbon-fibre weave: one tile is four tows (20 mm) square. */
+/** A tileable 2x2 twill carbon-fiber weave: one tile is four tows (20 mm) square. */
 function carbonWeave() {
   const N = 4;
   const S = 16; // pixels per tow
@@ -74,7 +74,7 @@ function carbonWeave() {
   return tex;
 }
 
-export function createPoppy(accentColour = ACCENT) {
+export function createPoppy(accentColor = ACCENT) {
   const group = new THREE.Group();
   const cad = new THREE.Group();
   cad.rotation.x = -Math.PI / 2;
@@ -92,7 +92,7 @@ export function createPoppy(accentColour = ACCENT) {
   const carbon = new THREE.MeshStandardMaterial({ color: 0xffffff, map: carbonWeave(), roughness: 0.3, metalness: 0.45 });
   const plateMat = new THREE.MeshStandardMaterial({ color: 0x302f2d, roughness: 0.45, metalness: 0.3 });
   const alloy = new THREE.MeshStandardMaterial({ color: 0xb4b2ad, roughness: 0.35, metalness: 0.7 });
-  const accent = new THREE.MeshStandardMaterial({ color: accentColour, roughness: 0.45 });
+  const accent = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.45 });
   const tubeGeo = new THREE.CylinderGeometry(10, 10, 498, 24); // round carbon tube, 20 dia
   const bandGeo = new THREE.CylinderGeometry(10.9, 10.9, 26, 24);
   const glass = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.1, metalness: 0.8 });
@@ -117,7 +117,7 @@ export function createPoppy(accentColour = ACCENT) {
     mesh(parent, geo(`b${sx},${sy},${sz}`, () => new THREE.BoxGeometry(sx, sy, sz)), mat, x, y, z);
   const rbox = (parent, mat, sx, sy, sz, r, x, y, z) =>
     mesh(parent, geo(`r${sx},${sy},${sz},${r}`, () => new RoundedBoxGeometry(sx, sy, sz, 2, r)), mat, x, y, z);
-  /** Cylinder (or frustum, r2 at the top) along Z, centred at x, y, z. `flat` gives faceted sides. */
+  /** Cylinder (or frustum, r2 at the top) along Z, centerd at x, y, z. `flat` gives faceted sides. */
   const cyl = (parent, mat, r, len, x, y, z, seg = 24, r2 = r, flat = false) => {
     const g = geo(`c${r},${r2},${len},${seg},${flat}`, () => {
       const c = new THREE.CylinderGeometry(r2, r, len, seg);
@@ -168,8 +168,8 @@ export function createPoppy(accentColour = ACCENT) {
     stand.position.set(0, 90, 0);
     stand.rotation.z = -Math.PI / 2;
     cad.add(stand);
-    const PU = 21; // posts fore and aft of the centre
-    const HL = 27; // half the straight run; the modules sit on the end-radius centres
+    const PU = 21; // posts fore and aft of the center
+    const HL = 27; // half the straight run; the modules sit on the end-radius centers
     const obround = (r, Ctor = THREE.Shape) => {
       const o = new Ctor();
       o.moveTo(-r, -HL);

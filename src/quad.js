@@ -7,13 +7,13 @@ const ACCENT = 0xa44ee0;
  * A small procedural quadcopter (X frame). Forward is -Z, up is +Y, right is +X.
  * Roughly 0.5 m motor to motor. Returns the group and a spin(dt, throttle) function.
  */
-export function createQuad(accentColour = ACCENT) {
+export function createQuad(accentColor = ACCENT) {
   const quad = new THREE.Group();
 
   const shell = new THREE.MeshStandardMaterial({ color: 0xf1efea, roughness: 0.55, metalness: 0.05 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x2c2b29, roughness: 0.5, metalness: 0.3 });
   const carbon = new THREE.MeshStandardMaterial({ color: 0x3a3937, roughness: 0.7, metalness: 0.1 });
-  const accent = new THREE.MeshStandardMaterial({ color: accentColour, roughness: 0.45 });
+  const accent = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.45 });
   const blade = new THREE.MeshStandardMaterial({ color: 0x2c2b29, roughness: 0.6, transparent: true, opacity: 0.55 });
   const disc = new THREE.MeshBasicMaterial({ color: 0x2c2b29, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false });
 

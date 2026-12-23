@@ -35,7 +35,7 @@ export function initBoards(canvas, boards, ui) {
   scene.add(holder);
   const hud = createHud(ui.hud);
 
-  /** Load a board, lay it flat, centre it and scale it to a common size. */
+  /** Load a board, lay it flat, center it and scale it to a common size. */
   function load(board) {
     if (!cache.has(board.model)) {
       cache.set(
@@ -101,7 +101,7 @@ export function initBoards(canvas, boards, ui) {
                     const [r, g, b] = [px.data[n], px.data[n + 1], px.data[n + 2]];
                     const sheer = px.data[n + 3] < 250;
                     px.data[n + 3] = 255;
-                    // Exact palette colours a board wants swapped, such as its bare edge or pad finish.
+                    // Exact palette colors a board wants swapped, such as its bare edge or pad finish.
                     const swap = board.swap?.find(([from]) => from[0] === r && from[1] === g && from[2] === b);
                     if (swap) {
                       [px.data[n], px.data[n + 1], px.data[n + 2]] = swap[1];
@@ -114,7 +114,7 @@ export function initBoards(canvas, boards, ui) {
                     }
                     if (g > r * 1.15 && g > b * 1.1) {
                       if (board.mask) {
-                        // A different solder-mask colour, shaded by the original green.
+                        // A different solder-mask color, shaded by the original green.
                         px.data[n] = Math.min(255, g * board.mask[0]);
                         px.data[n + 1] = Math.min(255, g * board.mask[1]);
                         px.data[n + 2] = Math.min(255, g * board.mask[2]);

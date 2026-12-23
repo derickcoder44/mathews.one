@@ -10,7 +10,7 @@ import { createStage, addStudio, reducedMotion } from './stage.js';
 import { createPoppy } from './scenes/poppy.js';
 
 /**
- * The 404 page: Poppy flying home across a small, stylised Seattle, for ever.
+ * The 404 page: Poppy flying home across a small, stylized Seattle, for ever.
  *
  * The route runs west to east, the way the real places sit: in low over Puget
  * Sound past the ferries, over the piers and the Great Wheel, up a downtown street
@@ -19,7 +19,7 @@ import { createPoppy } from './scenes/poppy.js';
  * side, then down through the forest to the water again. (The last leg is a cheat:
  * the Cascades do not really drain back into the Sound this quickly.)
  *
- * The drone stays put and the world scrolls under it, wrapping every PERIOD metres.
+ * The drone stays put and the world scrolls under it, wrapping every PERIOD meters.
  * u is the distance into the repeat; a point at u sits at z = -u in a tile.
  */
 const SPEED = 34; // m/s over the ground
@@ -64,7 +64,7 @@ const pathX = (v) => {
   const r = (u - VALLEY_FROM) / (VALLEY_TO - VALLEY_FROM);
   const wind = r > 0 && r < 1 ? 2.2 * Math.sin(r * Math.PI * 3) * Math.sin(r * Math.PI) : 0;
   // The big turns happen over open water. Out on Lake Washington the route swings
-  // right, towards Rainier, and takes the pass on that new heading; it only comes
+  // right, toward Rainier, and takes the pass on that new heading; it only comes
   // back round to the east on the far side, out over the Sound.
   const home = ease(PERIOD - 34, PERIOD + 40, u < 40 ? u + PERIOD : u);
   const swing = SWING * (ease(CITY_END + 8, VALLEY_FROM + 30, u) - home + (u < 40 ? 1 : 0));
@@ -168,7 +168,7 @@ for (let i = 0; i < 1500; i++) {
 // A few along the city's lake shore, and on Mercer Island's worth of green by the bridge.
 for (let i = 0; i < 60; i++) layout.trees.push({ x: rnd(-HALF, HALF), z: -rnd(CITY_END - 1.5, CITY_END + 0.5), s: rnd(0.8, 1.5) });
 
-// Cascades: foothills first, then peaks that wall in the valley, easing off towards the coast.
+// Cascades: foothills first, then peaks that wall in the valley, easing off toward the coast.
 for (let i = 0; i < 260; i++) {
   const u = rnd(VALLEY_FROM - 6, PERIOD - 6);
   const big = ease(VALLEY_FROM - 6, VALLEY_FROM + 22, u) * (1 - ease(PERIOD - 34, PERIOD - 6, u));
@@ -228,12 +228,12 @@ const E = new THREE.Euler();
 const P = new THREE.Vector3();
 const S = new THREE.Vector3();
 const C = new THREE.Color();
-const instanced = (parent, g, mat, items, place, colour) => {
+const instanced = (parent, g, mat, items, place, color) => {
   const im = new THREE.InstancedMesh(g, mat, items.length);
   items.forEach((it, i) => {
     place(it);
     im.setMatrixAt(i, M.compose(P, Q.setFromEuler(E), S));
-    if (colour) im.setColorAt(i, colour(it));
+    if (color) im.setColorAt(i, color(it));
   });
   parent.add(im);
   return im;
@@ -256,7 +256,7 @@ function spaceNeedle() {
   const g = new THREE.Group();
   const cyl = (rt, rb, h, y, mat = mats.white, seg = 14) => part(g, new THREE.CylinderGeometry(rt, rb, h, seg), mat, 0, y + h / 2, 0);
   cyl(0.2, 0.95, 5.2, 0); // the legs, pinched at the waist
-  cyl(0.34, 0.2, 3.6, 5.2); // and flaring again towards the top
+  cyl(0.34, 0.2, 3.6, 5.2); // and flaring again toward the top
   cyl(1.75, 0.55, 0.42, 8.8); // underside of the saucer
   cyl(1.9, 1.9, 0.12, 9.22); // the halo
   cyl(1.55, 1.75, 0.3, 9.34, mats.glow); // the lit observation deck
@@ -465,23 +465,23 @@ const look = new THREE.Vector3();
 const att = { yaw: 0, pitch: -0.4, roll: 0, cam: 0 };
 const UP = new THREE.Vector3(0, 1, 0);
 const here = new THREE.Vector3();
-let travelled = SOUND - 55; // start out over the water, with the skyline coming up
+let traveled = SOUND - 55; // start out over the water, with the skyline coming up
 stage.onFrame = (dt, t) => {
   const v = reducedMotion ? 0 : SPEED;
-  travelled = (travelled + v * dt) % PERIOD;
-  field.position.z = travelled;
+  traveled = (traveled + v * dt) % PERIOD;
+  field.position.z = traveled;
   swell(t);
   drive(reducedMotion ? 0 : dt);
   for (const w of wheels) w.rotation.z = t * 0.25;
 
   // Where the drone is: on the route, at the height the ground below calls for.
-  const alt = altitude(travelled);
-  const x = pathX(travelled);
-  // Attitude is read off a long stretch of the route and then eased towards, so
+  const alt = altitude(traveled);
+  const x = pathX(traveled);
+  // Attitude is read off a long stretch of the route and then eased toward, so
   // the drone rolls into a turn and out of it rather than snapping.
-  const slope = (pathX(travelled + 5) - pathX(travelled - 5)) / 10; // which way the route heads
-  const curve = (pathX(travelled + 9) - 2 * x + pathX(travelled - 9)) / 81; // how hard it is turning
-  const climb = (altitude(travelled + 5) - altitude(travelled - 5)) / 10;
+  const slope = (pathX(traveled + 5) - pathX(traveled - 5)) / 10; // which way the route heads
+  const curve = (pathX(traveled + 9) - 2 * x + pathX(traveled - 9)) / 81; // how hard it is turning
+  const climb = (altitude(traveled + 5) - altitude(traveled - 5)) / 10;
   const k = 1 - Math.exp(-dt * 2.2);
   att.yaw += (-Math.atan(slope) - att.yaw) * k;
   att.pitch += (-0.4 + climb * 0.3 - att.pitch) * k;
@@ -489,7 +489,7 @@ stage.onFrame = (dt, t) => {
   drone.position.set(x, alt + Math.sin(t * 0.9) * 0.03, 0);
   drone.rotation.set(att.pitch, att.yaw, att.roll + Math.sin(t * 0.7) * 0.015);
 
-  // The camera rides along, locked to the drone so it stays centred and sharp.
+  // The camera rides along, locked to the drone so it stays centerd and sharp.
   // It swings round behind the drone a beat late, so a turn reads as a turn.
   att.cam += (att.yaw - att.cam) * (1 - Math.exp(-dt * 1.5));
   look.copy(AIM).applyAxisAngle(UP, att.cam).add(here.set(x, alt, 0));

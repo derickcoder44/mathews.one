@@ -119,7 +119,7 @@ export function initTurtles(canvas, { hudEl }) {
     k.gone = false;
   }
   for (let i = 0; i < COUNT; i++) {
-    const k = { colour: new THREE.Color(NEON), phase: Math.random() * 6 };
+    const k = { color: new THREE.Color(NEON), phase: Math.random() * 6 };
     spawn(k, Math.random() * 5); // one emergence: the clutch comes out together
     hatch.push(k);
   }
@@ -129,7 +129,7 @@ export function initTurtles(canvas, { hudEl }) {
   // UV lamp and a camera, both aimed 45 degrees ahead.
   const poppy = createPoppy(0xa44ee0);
   {
-    const cad = poppy.payload.parent; // millimetres, z up, +y forward
+    const cad = poppy.payload.parent; // millimeters, z up, +y forward
     const at = poppy.payload.position;
     poppy.payload.visible = false;
     const rig = new THREE.Group();
@@ -155,7 +155,7 @@ export function initTurtles(canvas, { hudEl }) {
   }
   const spin = poppy.spin;
   poppy.group.scale.setScalar(1.3);
-  poppy.group.rotation.y = Math.PI; // nose towards the sea
+  poppy.group.rotation.y = Math.PI; // nose toward the sea
   poppy.group.position.y = -0.2;
   const quad = new THREE.Group();
   quad.add(poppy.group);
@@ -261,8 +261,8 @@ export function initTurtles(canvas, { hudEl }) {
       bodies.setMatrixAt(i, m4);
       m4.makeTranslation(k.x, y + 0.016, k.z);
       tags.setMatrixAt(i, m4);
-      tags.setColorAt(i, col.copy(k.colour).multiplyScalar(0.05 + 0.95 * k.glow));
-      // The recorded track, in the tag's colour, brightest at the newest end.
+      tags.setColorAt(i, col.copy(k.color).multiplyScalar(0.05 + 0.95 * k.glow));
+      // The recorded track, in the tag's color, brightest at the newest end.
       const n = k.pts.length / 2;
       for (let s = 0; s < n - 1; s++) {
         const f = ((s + 1) / n) * 0.8;
@@ -270,9 +270,9 @@ export function initTurtles(canvas, { hudEl }) {
           trailPos[w * 3] = k.pts[(s + e) * 2];
           trailPos[w * 3 + 1] = 0.05;
           trailPos[w * 3 + 2] = k.pts[(s + e) * 2 + 1];
-          trailCol[w * 3] = k.colour.r * f;
-          trailCol[w * 3 + 1] = k.colour.g * f;
-          trailCol[w * 3 + 2] = k.colour.b * f;
+          trailCol[w * 3] = k.color.r * f;
+          trailCol[w * 3 + 1] = k.color.g * f;
+          trailCol[w * 3 + 2] = k.color.b * f;
           w++;
         }
       }

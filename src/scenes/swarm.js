@@ -24,7 +24,7 @@ function swell(x, z, t) {
 
 /**
  * The current: one slow gyre that fills the box, turning one way near the
- * surface and the other way at depth, with its centre wandering over time.
+ * surface and the other way at depth, with its center wandering over time.
  * Near the surface the swell adds a back-and-forth surge that dies off with
  * depth. Writes the horizontal velocity at point p into out.
  */

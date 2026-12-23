@@ -6,7 +6,7 @@ import { tint, onTheme } from '../theme.js';
 const ACCENT = 0xe0364f; // this project's accent, matched in style.css
 const AREA = { w: 11, d: 8 }; // terrain patch
 const ALT = 1.7; // cruise height above the pad, scene units
-const ALT_M = 60; // what that height stands for on the readout, metres
+const ALT_M = 60; // what that height stands for on the readout, meters
 const LEGS = 5;
 const LEG_X = 3.5;
 const LEG_GAP = 1.2;
@@ -280,7 +280,7 @@ export function initSarv(canvas, { hudEl, thermalEl }) {
   }
 
   /**
-   * What the detector sees: one fused RGBT frame. The colour image shows the
+   * What the detector sees: one fused RGBT frame. The color image shows the
    * canopy, the aligned infrared channel shows the warm body under it, and
    * the detector's box goes round the person.
    */
@@ -301,7 +301,7 @@ export function initSarv(canvas, { hudEl, thermalEl }) {
     const near = trees.filter((t) => Math.abs(t.x - aim.x) < 1.6 && Math.abs(t.z - aim.z) < 1.6);
     const [px, py] = local(survivor.position.x, survivor.position.z);
 
-    const colour = () => {
+    const color = () => {
       tctx.fillStyle = '#b3a487';
       tctx.fillRect(0, 0, W, H);
       // Ground texture, fixed to the world so it slides past as the aircraft moves.
@@ -339,7 +339,7 @@ export function initSarv(canvas, { hudEl, thermalEl }) {
       }
     };
     const heat = (alpha, tinted) => {
-      // Infrared: ground mid-grey, canopy cold and dark, a body white-hot.
+      // Infrared: ground mid-gray, canopy cold and dark, a body white-hot.
       tctx.globalAlpha = alpha;
       if (!tinted) {
         tctx.fillStyle = '#8f8f8f';
@@ -371,7 +371,7 @@ export function initSarv(canvas, { hudEl, thermalEl }) {
         tctx.fillStyle = '#2a2724';
         tctx.fillRect(0, 0, W, H);
       } else {
-        colour();
+        color();
         heat(1, true);
         if (contact > 0.5) {
           tctx.strokeStyle = '#e8281e';

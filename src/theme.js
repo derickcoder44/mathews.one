@@ -7,7 +7,7 @@ const LIGHT = {
   grid: 0xc6c2b9,
   belt: 0xd3d0c9,
   water: 0x6f9fb8,
-  key: 0xffffff, // main light colour
+  key: 0xffffff, // main light color
   shadow: 1, // multiplier on ground-shadow opacity
   exposure: 1.05,
 };
@@ -47,7 +47,7 @@ export function onTheme(cb) {
   cb(palette());
 }
 
-/** Keep a material's colour in step with a palette entry. */
+/** Keep a material's color in step with a palette entry. */
 export function tint(material, key) {
   onTheme((p) => material.color.setHex(p[key]));
   return material;

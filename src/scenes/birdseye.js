@@ -13,8 +13,8 @@ const SICK = 4; // stressed patches per field
 const ALT = 1.75;
 const PASS_GAP = 1.0; // spacing between survey passes
 const VIEWS = 10;
-// Four colour cameras, each tilted outward: forward, back, left and right.
-// `dir` is where the camera's footprint centre lands, in units of flying height.
+// Four color cameras, each tilted outward: forward, back, left and right.
+// `dir` is where the camera's footprint center lands, in units of flying height.
 const CAMS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const TILT = 0.62; // tan of the outward tilt
 const HALF = 0.3; // tan of half the field of view
@@ -29,7 +29,7 @@ function ground(x, z) {
  * a handheld RTK unit at each sick plant, then the drone surveys the field.
  * Its angled cameras see each clicked plant from several directions as it
  * passes, so every click is projected into many images and the plant is fixed
- * in 3-D. An inset shows the same patch in colour, in a filtered mono band and
+ * in 3-D. An inset shows the same patch in color, in a filtered mono band and
  * as a spectrum. Field and positions are made up.
  */
 export function initBirdseye(canvas, { hudEl, bandsEl }) {
@@ -65,7 +65,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
   scene.add(soil);
   const cropMat = new THREE.MeshStandardMaterial({ color: 0x8ea184, roughness: 0.9 });
   const sickMat = new THREE.MeshStandardMaterial({ color: 0xc9a352, roughness: 0.9 });
-  // Each row is a line of small plants so single plants can go off-colour.
+  // Each row is a line of small plants so single plants can go off-color.
   const PLANTS = 28;
   const plantGeo = new THREE.SphereGeometry(0.11, 7, 5);
   plantGeo.scale(1.15, 0.55, 0.9);
@@ -165,7 +165,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
   const quad = new THREE.Group();
   quad.add(poppy.group);
   scene.add(quad);
-  // The payload's four colour lenses, in the order of CAMS, and where they are right now.
+  // The payload's four color lenses, in the order of CAMS, and where they are right now.
   const lenses = poppy.lenses;
   const lensAt = CAMS.map(() => new THREE.Vector3());
   const ppos = new THREE.Vector3(); // underside of the payload: where every image is taken from
@@ -228,7 +228,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
     const label = new THREE.LineLoop(boxGeo, pinMat);
     g.add(pin, dot, label);
     scene.add(g);
-    marks.push({ g, pin, dot, label, clicked: false, labelled: false, pop: 0, views: 0, id: i });
+    marks.push({ g, pin, dot, label, clicked: false, labeled: false, pop: 0, views: 0, id: i });
   }
 
   // Viewing rays: one line per image a clicked plant appears in.
@@ -284,7 +284,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
       used.add(r * PLANTS + i);
       for (const d of [-1, 0, 1]) plants.setColorAt(r * PLANTS + i + d, col.copy(stressed).offsetHSL(0, 0, (Math.random() - 0.5) * 0.06));
       mk.g.position.set(plantX(i), ground(plantX(i), rowZ(r)), rowZ(r));
-      mk.clicked = mk.labelled = false;
+      mk.clicked = mk.labeled = false;
       mk.pop = 0;
       mk.views = 0;
       mk.pin.visible = mk.dot.visible = mk.label.visible = false;
@@ -452,7 +452,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
             mk.views++;
             views++;
             if (mk.views === 3) {
-              mk.labelled = true;
+              mk.labeled = true;
               mk.label.visible = true;
               labels++;
             }
@@ -468,7 +468,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
     }
 
     for (const mk of marks) {
-      if (!mk.labelled || mk.pop >= 1) continue;
+      if (!mk.labeled || mk.pop >= 1) continue;
       mk.pop = Math.min(1, mk.pop + dt * 3.5);
       mk.label.scale.setScalar(1 + 1.2 * (1 - mk.pop));
     }
@@ -486,7 +486,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
   };
 
   /**
-   * The same patch of field three ways: colour, where early stress barely
+   * The same patch of field three ways: color, where early stress barely
    * shows; a filtered mono band, where it does; and the spectrometer's 18
    * channels for the patch.
    */
@@ -539,15 +539,15 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
     const sick = (nm) => 0.07 + 0.1 * bump(nm, 565, 50) + 0.09 * bump(nm, 650, 45) + 0.3 * edge(nm);
     const px = (nm) => x0 + 10 + ((nm - 410) / 530) * (SW - 20);
     const py = (v) => H - 16 - (v / 0.62) * (H - 26);
-    // The visible part of the axis, tinted with its colours.
+    // The visible part of the axis, tinted with its colors.
     const vis = bctx.createLinearGradient(px(410), 0, px(700), 0);
     ['#6a4bd8', '#3f7be0', '#3fbf8a', '#d8d24a', '#e0833f', '#d84a4a'].forEach((c, n) => vis.addColorStop(n / 5, c));
     bctx.fillStyle = vis;
     bctx.fillRect(px(410), H - 13, px(700) - px(410), 3);
     bctx.fillStyle = '#8a8a8a';
     bctx.fillRect(px(700), H - 13, px(940) - px(700), 3);
-    const curve = (fn, colour, width) => {
-      bctx.strokeStyle = bctx.fillStyle = colour;
+    const curve = (fn, color, width) => {
+      bctx.strokeStyle = bctx.fillStyle = color;
       bctx.lineWidth = width;
       bctx.beginPath();
       NM.forEach((nm, n) => (n ? bctx.lineTo(px(nm), py(fn(nm))) : bctx.moveTo(px(nm), py(fn(nm)))));

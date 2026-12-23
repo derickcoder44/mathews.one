@@ -5,7 +5,7 @@ import { tint } from '../theme.js';
 
 const ACCENT = 0xf2a01e; // this project's accent, matched in style.css
 
-// Layout, in metres. Two racks of totes face each other across an aisle that
+// Layout, in meters. Two racks of totes face each other across an aisle that
 // runs along X; shuttles travel the aisle and discharge to either side.
 const COLS = 8;
 const ROWS = 4;
@@ -13,7 +13,7 @@ const PITCH_X = 0.5;
 const PITCH_Y = 0.42;
 const Y0 = 0.22; // floor of the lowest tote
 const TOTE = { w: 0.42, h: 0.27, d: 0.5 };
-const RACK_Z = 0.66; // centre of each rack
+const RACK_Z = 0.66; // center of each rack
 const CAPACITY = 9; // a tote is swapped after this many items, or sooner if it is piled to the rim
 const colX = (c) => (c - (COLS - 1) / 2) * PITCH_X;
 const rowY = (r) => Y0 + r * PITCH_Y;
@@ -167,12 +167,12 @@ export function initUis(canvas, { hudEl }) {
     const z = THREE.MathUtils.clamp(((gz + rand(0.25, 0.75)) / GZ - 0.5) * TOTE.d, -limZ, limZ);
     const base = t.pile[best];
     t.pile[best] = base + h * 0.9;
-    // Neighbouring cells rise a little too: big items overhang.
+    // Neighboring cells rise a little too: big items overhang.
     for (let i = 0; i < GX * GZ; i++) {
       const near = Math.abs((i % GX) - gx) + Math.abs(Math.floor(i / GX) - gz) === 1;
       if (near && r > 0.06) t.pile[i] = Math.max(t.pile[i], base + h * 0.35);
     }
-    // Final pose: lying in its rest pose, turned any way round, leaning slightly on its neighbours.
+    // Final pose: lying in its rest pose, turned any way round, leaning slightly on its neighbors.
     yaw.setFromAxisAngle(UP, rand(0, Math.PI * 2));
     axis.set(rand(-1, 1), 0, rand(-1, 1)).normalize();
     lean.setFromAxisAngle(axis, base > 0.01 ? rand(-0.22, 0.22) : rand(-0.04, 0.04));
