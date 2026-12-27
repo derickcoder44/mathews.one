@@ -294,6 +294,12 @@ a.pill:hover, a.pill:focus-visible { border-color: var(--accent); color: var(--a
 .footer__made a { text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; transition: color 0.2s, border-color 0.2s; }
 .footer__made a:hover, .footer__made a:focus-visible { color: var(--ink); border-color: var(--ink); }
 
+/* The 404 page's status light: a red double flash. */
+.lost .dot { background: #ff3b30; box-shadow: 0 0 10px rgb(255 59 48 / 0.7); animation: lost-blink 1.6s steps(1, end) infinite; }
+/* Two short flashes, then dark: an aircraft strobe. */
+@keyframes lost-blink { 0% { opacity: 1; } 7% { opacity: 0.12; } 16% { opacity: 1; } 23%, 100% { opacity: 0.12; } }
+@media (prefers-reduced-motion: reduce) { .lost .dot { animation: none; } }
+
 /* ---------- Small screens ---------- */
 @media (max-width: 860px) {
   :root { --radius: 26px; }
