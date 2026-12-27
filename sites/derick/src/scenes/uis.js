@@ -17,7 +17,10 @@ const RACK_Z = 0.66; // center of each rack
 const CAPACITY = 9; // a tote is swapped after this many items, or sooner if it is piled to the rim
 const colX = (c) => (c - (COLS - 1) / 2) * PITCH_X;
 const rowY = (r) => Y0 + r * PITCH_Y;
-const INDUCT = { x: colX(0) - 0.62, y: rowY(1) + 0.3 };
+const RACK_LEN = COLS * PITCH_X + 0.06;
+// The lifts stand directly against the two ends of the wall.
+const LIFT_X = RACK_LEN / 2 + 0.2;
+const INDUCT = { x: -LIFT_X, y: rowY(1) + 0.3 };
 
 // Each tote tracks how high its pile is on a coarse grid, so the next item
 // lands on top of whatever is already underneath it.
@@ -217,25 +220,68 @@ export function initUis(canvas, { hudEl }) {
   // Shuttles circulate one way: up the front column, along the level of their
   // destination, down the back column, and home along the bottom.
   const X_FRONT = INDUCT.x;
-  const X_BACK = colX(COLS - 1) + 0.62;
+  const X_BACK = LIFT_X;
   const Y_RETURN = 0.1;
   const trackLen = X_BACK - X_FRONT;
   const trackMid = (X_BACK + X_FRONT) / 2;
-  for (const dz of [-0.3, 0.3]) {
-    box(trackLen + 0.1, 0.02, 0.02, dark, trackMid, Y_RETURN - 0.07, dz);
-    for (const x of [X_FRONT - 0.21, X_FRONT + 0.21, X_BACK - 0.21, X_BACK + 0.21]) box(0.025, rackTop, 0.025, dark, x, rackTop / 2, dz);
+  // A pair of rails for every level a shuttle runs along: one above each row of
+  // totes, and the return run at the bottom. They are as long as the wall and
+  // hang off its uprights; the lifts carry a short piece of rail between them.
+  const RAIL_Z = 0.3;
+  const WHEEL_R = 0.03;
+  const railY = (y) => y - 0.05 - WHEEL_R - 0.01; // top of the rail sits under the wheels
+  const levelOf = (r) => rowY(r) + TOTE.h + 0.05;
+  const levels = [Y_RETURN, ...Array.from({ length: ROWS }, (_, r) => levelOf(r))];
+  const railLen = RACK_LEN;
+  const brackets = [];
+  for (const y of levels) {
+    for (const dz of [-RAIL_Z, RAIL_Z]) {
+      box(railLen, 0.02, 0.025, dark, 0, railY(y), dz);
+      for (let c = 0; c <= COLS; c += 2) brackets.push([colX(c) - PITCH_X / 2, railY(y), dz]);
+    }
   }
+  // Brackets from the rack uprights to the rails, drawn in one call.
+  const bracketMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.02, 0.016, 0.1), steel, brackets.length);
+  const bm = new THREE.Matrix4();
+  brackets.forEach(([x, y, dz], i) => bracketMesh.setMatrixAt(i, bm.makeTranslation(x, y - 0.002, dz + Math.sign(dz) * 0.045)));
+  scene.add(bracketMesh);
+  // Lift masts at both ends, and the carriage in each: a piece of rail that
+  // rides up and down with the shuttle standing on it.
+  const lifts = [X_FRONT, X_BACK].map((x) => {
+    for (const dz of [-RAIL_Z, RAIL_Z]) {
+      for (const dx of [-0.19, 0.19]) box(0.025, rackTop, 0.025, dark, x + dx, rackTop / 2, dz + Math.sign(dz) * 0.03);
+    }
+    for (const dx of [-0.19, 0.19]) box(0.025, 0.025, RAIL_Z * 2 + 0.085, dark, x + dx, rackTop, 0);
+    const carriage = new THREE.Group();
+    for (const dz of [-RAIL_Z, RAIL_Z]) box(0.36, 0.02, 0.025, orange, 0, 0, dz, carriage);
+    for (const dx of [-0.15, 0.15]) box(0.02, 0.016, RAIL_Z * 2, dark, dx, -0.012, 0, carriage);
+    carriage.position.set(x, railY(Y_RETURN), 0);
+    scene.add(carriage);
+    return { x, carriage };
+  });
   const SHUTTLES = 4;
+  const wheelGeo = new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, 0.03, 14).rotateX(Math.PI / 2);
   const bots = [];
   for (let n = 0; n < SHUTTLES; n++) {
     const g = new THREE.Group();
     box(0.34, 0.05, 0.54, orange, 0, -0.045, 0, g); // deck
     box(0.28, 0.02, 0.5, dark, 0, -0.01, 0, g); // cross-belt
-    for (const dx of [-0.13, 0.13]) for (const dz of [-0.28, 0.28]) box(0.06, 0.06, 0.03, dark, dx, -0.05, dz, g);
+    // Flanged wheels on the rails; they turn as the shuttle rolls.
+    const wheels = [];
+    for (const dx of [-0.12, 0.12]) {
+      for (const dz of [-RAIL_Z, RAIL_Z]) {
+        const w = new THREE.Mesh(wheelGeo, dark);
+        w.position.set(dx, -0.05, dz);
+        w.castShadow = true;
+        g.add(w);
+        wheels.push(w);
+      }
+      box(0.012, 0.012, RAIL_Z * 2, dark, dx, -0.05, 0, g); // axle
+    }
     scene.add(g);
     const x = X_FRONT + (n + 0.4) * (trackLen / SHUTTLES);
     g.position.set(x, Y_RETURN, 0);
-    bots.push({ g, pos: new THREE.Vector2(x, Y_RETURN), from: new THREE.Vector2(), to: new THREE.Vector2(), state: 'return', k: 0, dur: 1, item: null, dest: null });
+    bots.push({ g, wheels, pos: new THREE.Vector2(x, Y_RETURN), from: new THREE.Vector2(), to: new THREE.Vector2(), state: 'return', k: 0, dur: 1, item: null, dest: null });
   }
 
   // ---- Induct conveyor -------------------------------------------------
@@ -339,7 +385,7 @@ export function initUis(canvas, { hudEl }) {
   }
   /** What a shuttle does when it finishes its current step. */
   function next(b) {
-    const levelY = b.dest ? rowY(b.dest.r) + TOTE.h + 0.05 : 0;
+    const levelY = b.dest ? levelOf(b.dest.r) : 0;
     if (b.state === 'return' || b.state === 'hold') {
       if (inductBusy()) b.state = 'hold';
       else move(b, X_FRONT, INDUCT.y, 'rise');
@@ -379,11 +425,19 @@ export function initUis(canvas, { hudEl }) {
         // The cross-belt carries the item to the edge of the shuttle.
         it.position.z = b.dest.side * 0.3 * b.k * b.k;
       } else {
+        const x0 = b.pos.x;
         b.pos.lerpVectors(b.from, b.to, e);
+        const roll = (b.pos.x - x0) / WHEEL_R;
+        if (roll) for (const w of b.wheels) w.rotation.z -= roll;
         if (it) it.position.set(b.pos.x, b.pos.y + it.userData.h / 2, 0);
       }
       b.g.position.set(b.pos.x, b.pos.y, 0);
       if (b.k >= 1) next(b);
+    }
+    // Each lift carriage stays under whichever shuttle is standing in its mast.
+    for (const l of lifts) {
+      const rider = bots.find((b) => Math.abs(b.pos.x - l.x) < 0.02);
+      if (rider) l.carriage.position.y = railY(rider.pos.y);
     }
 
     // Items in the air: thrown sideways, falling, one small bounce, tumbling to rest.
