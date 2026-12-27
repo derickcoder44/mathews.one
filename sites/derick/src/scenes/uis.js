@@ -18,10 +18,11 @@ const CAPACITY = 9; // a tote is swapped after this many items, or sooner if it 
 const colX = (c) => (c - (COLS - 1) / 2) * PITCH_X;
 const rowY = (r) => Y0 + r * PITCH_Y;
 const RACK_LEN = COLS * PITCH_X + 0.06;
-// Shuttles change level inside the two ends of the wall, so nothing of the
-// track stands outside it. The belt hands over just outside the front end.
+// The frame has one more bay on the infeed side, with no totes in it: the
+// belt comes in through its side and shuttles rise in it to meet the belt.
+// At the far end they come back down inside the last column.
 const LIFT_X = RACK_LEN / 2 - 0.19;
-const INDUCT = { x: -(RACK_LEN / 2 + 0.24), y: rowY(1) + 0.3 };
+const INDUCT = { x: colX(-1), y: rowY(1) + 0.3 };
 
 // Each tote tracks how high its pile is on a coarse grid, so the next item
 // lands on top of whatever is already underneath it.
@@ -132,11 +133,14 @@ export function initUis(canvas, { hudEl }) {
   const rackTop = rowY(ROWS - 1) + TOTE.h + 0.14;
   const rackLen = COLS * PITCH_X + 0.06;
   for (const side of [-1, 1]) {
-    for (let c = 0; c <= COLS; c++) {
+    for (let c = -1; c <= COLS; c++) {
       for (const dz of [-0.27, 0.27]) box(0.03, rackTop, 0.03, steel, colX(c) - PITCH_X / 2, rackTop / 2, side * RACK_Z + dz);
     }
+    for (const dz of [-0.27, 0.27]) box(PITCH_X, 0.02, 0.03, steel, colX(-1), rackTop - 0.01, side * RACK_Z + dz); // ties the infeed bay to the wall
     for (let r = 0; r < ROWS; r++) {
-      for (const dz of [-0.27, 0.27]) box(rackLen, 0.02, 0.03, steel, 0, rowY(r) - 0.012, side * RACK_Z + dz);
+      // The shelf rails run through the infeed bay too, except where the belt comes in.
+      const more = side < 0 ? PITCH_X : 0;
+      for (const dz of [-0.27, 0.27]) box(rackLen + more, 0.02, 0.03, steel, -more / 2, rowY(r) - 0.012, side * RACK_Z + dz);
     }
   }
 
@@ -220,25 +224,25 @@ export function initUis(canvas, { hudEl }) {
   // ---- Track and shuttles ---------------------------------------------
   // Shuttles circulate one way: up the front column, along the level of their
   // destination, down the back column, and home along the bottom.
-  const X_FRONT = -LIFT_X;
+  const X_FRONT = INDUCT.x;
   const X_BACK = LIFT_X;
   const Y_RETURN = 0.1;
   const trackLen = X_BACK - X_FRONT;
   const trackMid = (X_BACK + X_FRONT) / 2;
   // A pair of rails for every level a shuttle runs along: one above each row of
-  // totes, and the return run at the bottom. They are as long as the wall and
+  // totes, and the return run at the bottom. They are as long as the frame and
   // hang off its uprights.
   const RAIL_Z = 0.3;
   const WHEEL_R = 0.03;
   const railY = (y) => y - 0.05 - WHEEL_R - 0.01; // top of the rail sits under the wheels
   const levelOf = (r) => rowY(r) + TOTE.h + 0.05;
   const levels = [Y_RETURN, ...Array.from({ length: ROWS }, (_, r) => levelOf(r))];
-  const railLen = RACK_LEN;
+  const railLen = RACK_LEN + PITCH_X; // the wall plus the infeed bay
   const brackets = [];
   for (const y of levels) {
     for (const dz of [-RAIL_Z, RAIL_Z]) {
-      box(railLen, 0.02, 0.025, dark, 0, railY(y), dz);
-      for (let c = 0; c <= COLS; c += 2) brackets.push([colX(c) - PITCH_X / 2, railY(y), dz]);
+      box(railLen, 0.02, 0.025, dark, -PITCH_X / 2, railY(y), dz);
+      for (let c = -1; c <= COLS; c += c < 0 ? 1 : 2) brackets.push([colX(c) - PITCH_X / 2, railY(y), dz]);
     }
   }
   // Brackets from the rack uprights to the rails, drawn in one call.
@@ -246,8 +250,8 @@ export function initUis(canvas, { hudEl }) {
   const bm = new THREE.Matrix4();
   brackets.forEach(([x, y, dz], i) => bracketMesh.setMatrixAt(i, bm.makeTranslation(x, y - 0.002, dz + Math.sign(dz) * 0.045)));
   scene.add(bracketMesh);
-  // Inside each end of the wall, a pair of upright rails the shuttles climb
-  // between levels.
+  // In the infeed bay and inside the far end, a pair of upright rails the
+  // shuttles climb between levels.
   for (const x of [X_FRONT, X_BACK]) {
     for (const dz of [-RAIL_Z, RAIL_Z]) {
       for (const dx of [-0.17, 0.17]) box(0.022, levels[ROWS] - Y_RETURN + 0.04, 0.022, dark, x + dx, (levels[ROWS] + Y_RETURN) / 2 - 0.06, dz + Math.sign(dz) * 0.024);
@@ -283,11 +287,6 @@ export function initUis(canvas, { hudEl }) {
   // at the front column where shuttles pick up.
   const beltEnd = 0.31; // z of the end of the belt
   const beltLen = 2.2;
-  // A short plate carries each item from the end of the belt onto the shuttle.
-  // It stops short of the shuttle, which passes it on the way up.
-  const plateTo = X_FRONT - 0.18;
-  const plateFrom = INDUCT.x - 0.2;
-  box(plateTo - plateFrom, 0.02, beltEnd + 0.15, dark, (plateTo + plateFrom) / 2, INDUCT.y - 0.03, (beltEnd - 0.15) / 2);
   box(0.4, 0.04, beltLen, dark, INDUCT.x, INDUCT.y - 0.04, beltEnd + beltLen / 2);
   for (const dz of [0.15, beltLen - 0.15]) {
     for (const dx of [-0.17, 0.17]) box(0.03, INDUCT.y - 0.06, 0.03, steel, INDUCT.x + dx, (INDUCT.y - 0.06) / 2, beltEnd + dz);
