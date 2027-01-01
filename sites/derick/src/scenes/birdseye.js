@@ -127,7 +127,6 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
   cloudGeo.setAttribute('color', new THREE.BufferAttribute(hue, 3));
   const cloud = new THREE.Points(cloudGeo, new THREE.PointsMaterial({ size: 0.05, vertexColors: true, sizeAttenuation: true }));
   cloud.frustumCulled = false;
-  cloud.visible = false; // the reconstruction is not part of this telling
   scene.add(cloud);
   let mapped = 0;
   let real = 1; // how solid the real field is drawn
@@ -464,7 +463,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
           images++;
           // Everything in this photo gains a view; two views place a point in 3-D.
           const cp = cloudGeo.attributes.position;
-          for (let n = 0; cloud.visible && n < CLOUD; n++) {
+          for (let n = 0; n < CLOUD; n++) {
             if (seen[n] > 1 || !inView(dpos, base[n * 3], base[n * 3 + 2])) continue;
             if (++seen[n] === 2) {
               cp.setXYZ(n, base[n * 3], base[n * 3 + 1], base[n * 3 + 2]);
@@ -521,6 +520,11 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
       mk.pop = Math.min(1, mk.pop + dt * 3.5);
       mk.label.scale.setScalar(1 + 1.2 * (1 - mk.pop));
     }
+    // Once the flights are done the real field fades, leaving the reconstruction
+    // with the model's detections on it.
+    real += ((phase === 'detect' && clock > 0.4 ? 0.08 : 1) - real) * Math.min(1, step * 2.5);
+    soil.material.opacity = plants.material.opacity = real;
+    plants.castShadow = real > 0.5;
     hud({
       phase: phase === 'scout' ? '1 · Tag' : phase === 'survey' ? `2 · Flight ${flight} of ${FLIGHTS} today` : '3 · Detect',
       clicks: String(clicks),
