@@ -7,19 +7,23 @@ import { tint } from '../theme.js';
 const UV = 0x8a5cff;
 const NEON = 0x7dff5a; // every tag fluoresces the same green under ultraviolet
 const BEACH = { w: 5.4, d: 6.4 };
-const SEA_Z = 0.6; // waterline: only a short crawl from the nest // waterline
+const SEA_Z = 0.6; // waterline
 const SWIM = 8; // how far out the hatchlings are followed, swimming for the moon
-const NEST = new THREE.Vector3(0, 0, -1.2);
+const NEST = new THREE.Vector3(0, 0, -0.25); // close to the water: the swim is the subject, not the crawl
 const COUNT = 120;
+const PREDATORS = 3;
+const MAX_TAKEN = Math.round(COUNT * 0.3);
+const TAKEN = 0xff5a4a; // a track that ends at a predator
 const ALT = 2.5;
 const SPOT = 1.0; // radius the ultraviolet lamp lights on the sand
 const TRAIL = 60; // track points kept per hatchling
 
 /**
  * An illustration of Teeny Tiny Neon Turtles: hatchlings carry tags that
- * fluoresce under ultraviolet, a drone with a UV lamp flies over the beach at
- * night, and every tag inside the beam lights up and is tracked. The beach,
- * the hatchlings' paths and the drone's route are made up.
+ * fluoresce under ultraviolet, and a drone with a UV lamp follows the clutch
+ * through its first swim, tracking every tag: how each one swims, where it
+ * goes, and which are taken by predators. The beach, the paths, the predators
+ * and the drone's route are made up.
  */
 export function initTurtles(canvas, { hudEl }) {
   const stage = createStage(canvas, { fov: 30, shadows: false });
@@ -103,6 +107,46 @@ export function initTurtles(canvas, { hudEl }) {
   trails.frustumCulled = false;
   scene.add(trails);
 
+  // Predators: dark shapes under the surface with a fin showing. Each stalks one
+  // swimmer at a time; where it catches one, a ring is left on the water.
+  const predMat = new THREE.MeshBasicMaterial({ color: 0x05070b, transparent: true, opacity: 0.75, depthWrite: false });
+  const finMat = new THREE.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.6 });
+  const preds = [];
+  for (let i = 0; i < PREDATORS; i++) {
+    const g = new THREE.Group();
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.1, 20), predMat);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.scale.set(0.55, 2.4, 1); // long axis along the group's +z, the way it swims
+    shadow.position.y = 0.042;
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 4), finMat);
+    fin.scale.z = 2.2;
+    fin.position.y = 0.07;
+    g.add(shadow, fin);
+    scene.add(g);
+    preds.push({ g, x: 0, z: 0, head: 0, prey: null, rest: 0 });
+  }
+  const ringGeo = new THREE.RingGeometry(0.05, 0.065, 24).rotateX(-Math.PI / 2);
+  const rings = new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ color: TAKEN, transparent: true, opacity: 0.9, depthWrite: false }), MAX_TAKEN);
+  rings.frustumCulled = false;
+  rings.count = 0;
+  scene.add(rings);
+  const ringAge = [];
+  const ringAt = [];
+  let taken = 0;
+  function placePredators() {
+    preds.forEach((pr, i) => {
+      pr.x = (i - (PREDATORS - 1) / 2) * 1.6 + (Math.random() - 0.5);
+      pr.z = SEA_Z + 2 + Math.random() * (SWIM - 3);
+      pr.head = Math.random() * Math.PI * 2;
+      pr.prey = null;
+      pr.rest = 3 + Math.random() * 4;
+    });
+    taken = 0;
+    rings.count = 0;
+    ringAge.length = ringAt.length = 0;
+  }
+  placePredators();
+
   const hatch = [];
   function spawn(k, delay) {
     const a = Math.random() * Math.PI * 2;
@@ -117,6 +161,8 @@ export function initTurtles(canvas, { hudEl }) {
     k.pts = [];
     k.seen = false;
     k.gone = false;
+    k.taken = false;
+    k.color.set(NEON);
   }
   for (let i = 0; i < COUNT; i++) {
     const k = { color: new THREE.Color(NEON), phase: Math.random() * 6 };
@@ -211,7 +257,55 @@ export function initTurtles(canvas, { hudEl }) {
     else follow.set(NEST.x, ALT, NEST.z);
     dpos.lerp(follow, 1 - Math.exp(-1.2 * step));
     // Once the whole clutch has reached the sea, start again from the nest.
-    if (!out && hatch.every((k) => k.gone)) hatch.forEach((k) => spawn(k, 2 + Math.random() * 5));
+    if (!out && hatch.every((k) => k.gone)) {
+      hatch.forEach((k) => spawn(k, 2 + Math.random() * 5));
+      placePredators();
+    }
+    // The view travels out to sea with the swimmers.
+    const shift = (Math.max(0.2, dpos.z - 0.6) - controls.target.z) * (1 - Math.exp(-1.5 * step));
+    controls.target.z += shift;
+    camera.position.z += shift;
+
+    // Predators cruise, then go for a swimmer the drone can see.
+    for (const pr of preds) {
+      if (pr.prey && (pr.prey.gone || pr.prey.z < SEA_Z + 0.4)) pr.prey = null;
+      if (!pr.prey) {
+        pr.rest -= step;
+        if (pr.rest <= 0 && taken < MAX_TAKEN) {
+          const near = hatch.filter((k) => k.wait <= 0 && !k.gone && k.z > SEA_Z + 0.8 && Math.hypot(k.x - pr.x, k.z - pr.z) < 2.6 && !preds.some((o) => o.prey === k));
+          if (near.length) pr.prey = near[Math.floor(Math.random() * near.length)];
+          else pr.rest = 0.5;
+        }
+      }
+      const tx = pr.prey ? pr.prey.x : pr.x + Math.cos(pr.head + Math.sin(t * 0.5 + pr.z) * 0.8);
+      const tz = pr.prey ? pr.prey.z : THREE.MathUtils.clamp(pr.z + Math.sin(pr.head), SEA_Z + 1.2, SEA_Z + SWIM - 0.5) + (dpos.z - pr.z) * 0.1;
+      const want = Math.atan2(tz - pr.z, tx - pr.x);
+      pr.head += Math.atan2(Math.sin(want - pr.head), Math.cos(want - pr.head)) * Math.min(1, step * (pr.prey ? 5 : 1.2));
+      const pace = pr.prey ? 0.75 : 0.16;
+      pr.x += Math.cos(pr.head) * pace * step;
+      pr.z += Math.sin(pr.head) * pace * step;
+      if (pr.prey && Math.hypot(pr.prey.x - pr.x, pr.prey.z - pr.z) < 0.09) {
+        const k = pr.prey;
+        k.gone = k.taken = true;
+        k.color.set(TAKEN); // its track stays, in red, ending here
+        ringAt.push(k.x, k.z);
+        ringAge.push(0);
+        rings.count = ringAge.length;
+        taken++;
+        pr.prey = null;
+        pr.rest = 2.5 + Math.random() * 4;
+      }
+      pr.g.position.set(pr.x, 0, pr.z);
+      pr.g.rotation.y = -pr.head + Math.PI / 2;
+    }
+    // Each catch leaves a ripple that spreads and then stays as a small ring.
+    for (let i = 0; i < ringAge.length; i++) {
+      ringAge[i] += step;
+      const grow = 1 + 2.2 * Math.exp(-ringAge[i] * 1.6) * Math.min(1, ringAge[i] * 6);
+      m4.makeScale(grow, 1, grow).setPosition(ringAt[i * 2], 0.046, ringAt[i * 2 + 1]);
+      rings.setMatrixAt(i, m4);
+    }
+    if (ringAge.length) rings.instanceMatrix.needsUpdate = true;
     // dpos is the point on the sand the lamp is aimed at; the drone sits back from it.
     quad.position.set(dpos.x, ALT, dpos.z - ALT);
     quad.rotation.z = -(dpos.x - px) * 6;
@@ -232,7 +326,10 @@ export function initTurtles(canvas, { hudEl }) {
         k.wait -= step;
       } else if (!k.gone) {
         // Crawl: flippers give the path a wiggle; lost ones turn slowly at random.
-        k.head += (k.lost ? (Math.sin(t * 0.7 + k.phase) * 0.9) : (Math.atan2(moonPos.z - k.z, moonPos.x - k.x) - k.head) * 0.4) * step + Math.sin(t * 5 + k.phase) * 0.6 * step;
+        // In the water each takes its own line: they fan out as they swim for the moon.
+        const swimming = k.z > SEA_Z;
+        const aim = Math.atan2(moonPos.z - k.z, moonPos.x + (swimming ? Math.sin(k.phase * 3.1) * 1.4 : 0) - k.x);
+        k.head += (k.lost ? Math.sin(t * 0.7 + k.phase) * 0.9 : (aim - k.head) * 0.4) * step + Math.sin(t * (swimming ? 8 : 5) + k.phase) * (swimming ? 0.9 : 0.6) * step;
         const pace = k.z > SEA_Z ? k.speed * 2.2 : k.speed; // quicker once they are swimming
         k.x += Math.cos(k.head) * pace * step;
         k.z += Math.sin(k.head) * pace * step;
@@ -245,7 +342,7 @@ export function initTurtles(canvas, { hudEl }) {
       }
       const inBeam = k.wait <= 0 && !k.gone && Math.hypot(k.x - dpos.x, (k.z - dpos.z) / Math.SQRT2) < SPOT;
       k.glow += ((inBeam ? 1 : 0) - k.glow) * Math.min(1, step * 6);
-      if (inBeam && !k.wasIn) k.pts = []; // a new sighting starts a new track
+      if (inBeam && !k.wasIn && !k.taken) k.pts = []; // a new sighting starts a new track
       k.wasIn = inBeam;
       if (inBeam) {
         lit++;
@@ -286,7 +383,7 @@ export function initTurtles(canvas, { hudEl }) {
     hudClock += dt;
     if (hudClock > 0.15) {
       hudClock = 0;
-      hud({ lit: String(lit), tracked: `${tracked} of ${COUNT}`, lamp: 'Ultraviolet' });
+      hud({ lit: String(lit), tracked: `${tracked} of ${COUNT}`, taken: String(taken) });
     }
     controls.update();
   };

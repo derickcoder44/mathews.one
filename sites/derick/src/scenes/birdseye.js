@@ -9,7 +9,8 @@ const FIELD = { w: 8.4, d: 5.4 };
 const ROWS = 11;
 const ROW_GAP = FIELD.d / ROWS;
 const rowZ = (r) => (r - (ROWS - 1) / 2) * ROW_GAP;
-const SICK = 4; // stressed patches per field
+const SICK = 3; // sick patches the scout tags by hand
+const FOUND = 7; // sick patches nobody tags: the trained model finds these
 const ALT = 1.75;
 const PASS_GAP = 1.0; // spacing between survey passes
 const VIEWS = 10;
@@ -125,6 +126,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
   cloudGeo.setAttribute('color', new THREE.BufferAttribute(hue, 3));
   const cloud = new THREE.Points(cloudGeo, new THREE.PointsMaterial({ size: 0.05, vertexColors: true, sizeAttenuation: true }));
   cloud.frustumCulled = false;
+  cloud.visible = false; // the reconstruction is not part of this telling
   scene.add(cloud);
   let mapped = 0;
   let real = 1; // how solid the real field is drawn
@@ -231,6 +233,16 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
     marks.push({ g, pin, dot, label, clicked: false, labeled: false, pop: 0, views: 0, id: i });
   }
 
+  // The sick plants nobody clicked. Once the model has been trained on the
+  // tagged ones, it boxes these by itself.
+  const finds = [];
+  for (let i = 0; i < FOUND; i++) {
+    const box = new THREE.LineLoop(boxGeo, pinMat);
+    scene.add(box);
+    finds.push({ box, pop: 0, shown: false });
+  }
+  let found = 0;
+
   // Viewing rays: one line per image a clicked plant appears in.
   const viewGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: SICK * VIEWS * 2 }, () => new THREE.Vector3()));
   const viewRays = new THREE.LineSegments(viewGeo, new THREE.LineBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.4 }));
@@ -258,7 +270,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
   let focus = null; // the clicked plant the inset is showing
 
   const hud = createHud(hudEl);
-  let phase; // scout -> survey -> hold
+  let phase; // scout -> survey -> detect
   let clock = 0;
   let stop = 0; // which mark, or which survey waypoint, we are heading for
   let clicks = 0;
@@ -289,6 +301,22 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
       mk.views = 0;
       mk.pin.visible = mk.dot.visible = mk.label.visible = false;
     });
+    // The untagged sick patches, anywhere else in the field, revealed left to right.
+    for (const f of finds) {
+      let r;
+      let i;
+      do {
+        r = Math.floor(Math.random() * ROWS);
+        i = 2 + Math.floor(Math.random() * (PLANTS - 4));
+      } while ([-2, -1, 0, 1, 2].some((d) => used.has(r * PLANTS + i + d)));
+      used.add(r * PLANTS + i);
+      for (const d of [-1, 0, 1]) plants.setColorAt(r * PLANTS + i + d, col.copy(stressed).offsetHSL(0, 0, (Math.random() - 0.5) * 0.06));
+      f.box.position.set(plantX(i), ground(plantX(i), rowZ(r)), rowZ(r));
+      f.box.visible = f.shown = false;
+      f.pop = 0;
+    }
+    finds.sort((a, b) => a.box.position.x - b.box.position.x);
+    found = 0;
     plants.instanceColor.needsUpdate = true;
     for (let p = 0; p < ROWS * PLANTS; p++) {
       plants.getColorAt(p, col);
@@ -369,7 +397,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
       const before = dpos.clone();
       if (toward(dpos, target, stop >= passes.length ? 2.6 : 1.9, step)) {
         if (stop >= passes.length) {
-          phase = 'hold';
+          phase = 'detect';
           clock = 0;
         }
         stop++;
@@ -426,7 +454,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
           images++;
           // Everything in this photo gains a view; two views place a point in 3-D.
           const cp = cloudGeo.attributes.position;
-          for (let n = 0; n < CLOUD; n++) {
+          for (let n = 0; cloud.visible && n < CLOUD; n++) {
             if (seen[n] > 1 || !inView(dpos, base[n * 3], base[n * 3 + 2])) continue;
             if (++seen[n] === 2) {
               cp.setXYZ(n, base[n * 3], base[n * 3 + 1], base[n * 3 + 2]);
@@ -463,8 +491,19 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
       flash = Math.max(0, flash - step * 4);
       frameMat.opacity = 0.35 + 0.65 * flash;
     } else {
+      // Trained on the tagged plants, the model now boxes the rest one by one.
       spin(dt, 0);
-      if (clock > 8) reset();
+      const due = Math.min(FOUND, Math.floor((clock - 0.7) / 0.45) + 1);
+      while (clock > 0.7 && found < due) {
+        finds[found].shown = finds[found].box.visible = true;
+        found++;
+      }
+      if (clock > 0.7 + FOUND * 0.45 + 5) reset();
+    }
+    for (const f of finds) {
+      if (!f.shown || f.pop >= 1) continue;
+      f.pop = Math.min(1, f.pop + dt * 3.5);
+      f.box.scale.setScalar(1 + 1.2 * (1 - f.pop));
     }
 
     for (const mk of marks) {
@@ -472,15 +511,11 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
       mk.pop = Math.min(1, mk.pop + dt * 3.5);
       mk.label.scale.setScalar(1 + 1.2 * (1 - mk.pop));
     }
-    // Once the survey is done the real field fades, leaving the reconstruction.
-    real += ((phase === 'hold' && clock > 0.8 ? 0.08 : 1) - real) * Math.min(1, step * 2.5);
-    soil.material.opacity = plants.material.opacity = real;
-    plants.castShadow = real > 0.5;
     hud({
-      model: `${Math.round((mapped / CLOUD) * 100)}% of field`,
-      phase: phase === 'scout' ? 'Scouting' : phase === 'survey' ? 'Survey flight' : '3-D model',
+      phase: phase === 'scout' ? '1 · Tag' : phase === 'survey' ? '2 · Photograph' : '3 · Detect',
       clicks: String(clicks),
-      labels: `${labels} of ${SICK} plants, ${views} views`,
+      labels: String(views),
+      model: phase === 'detect' ? `${found} more` : '–',
     });
     controls.update();
   };

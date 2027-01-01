@@ -100,12 +100,12 @@
       <!-- HARE Lab: BirdsEye crop monitoring -->
       <section class="feature feature--flip" id="birdseye">
         <div class="panel panel--media">
-          <canvas id="birdseye-canvas" aria-label="3D illustration of a scout tagging sick plants and a drone imaging each tagged plant from several angles"></canvas>
+          <canvas id="birdseye-canvas" aria-label="3D illustration: a scout tags a few sick plants, a drone photographs each from many angles, and a model trained on those photos then marks the other sick plants in the field"></canvas>
           <dl data-nosnippet class="hud hud--tl" id="birdseye-hud">
-            <div><dt>Phase</dt><dd data-k="phase">–</dd></div>
-            <div><dt>Clicks</dt><dd data-k="clicks">0</dd></div>
-            <div><dt>Labeled</dt><dd data-k="labels">–</dd></div>
-            <div><dt>Reconstructed</dt><dd data-k="model">–</dd></div>
+            <div><dt>Step</dt><dd data-k="phase">–</dd></div>
+            <div><dt>Tagged</dt><dd data-k="clicks">0</dd></div>
+            <div><dt>Photos</dt><dd data-k="labels">0</dd></div>
+            <div><dt>Model found</dt><dd data-k="model">–</dd></div>
           </dl>
           <p data-nosnippet class="tag-note">Illustration</p>
         </div>
@@ -113,8 +113,8 @@
           <p class="meta"><a class="pill" href="https://hare.engineering.ucsc.edu" target="_blank" rel="noopener">UCSC HARE Lab ↗</a><span class="meta__note">Farm Robotics Challenge, 2026</span></p>
           <h2>BirdsEye</h2>
           <p>
-            A scout clicks a handheld RTK unit at each sick plant, a drone surveys the field, and every click
-            becomes a label on its imagery, located in 3D from several camera angles. The same overlapping views rebuild the field as a 3D model.
+            Click once at a sick plant. A drone photographs that spot from every angle, and those photos
+            train a model that finds the same disease across the rest of the field by itself.
           </p>
           <p class="fine">
             My work: the flight planner and the payload's ROS 2 pipeline, which time-syncs the cameras and
@@ -130,11 +130,11 @@
       <!-- Teeny Tiny Neon Turtles -->
       <section class="feature" id="turtles">
         <div class="panel panel--media panel--night">
-          <canvas id="turtles-canvas" aria-label="3D illustration of a drone with an ultraviolet lamp lighting up tagged turtle hatchlings on a beach at night"></canvas>
+          <canvas id="turtles-canvas" aria-label="3D illustration of a drone with an ultraviolet lamp following tagged turtle hatchlings on their first swim at night, with tracks ending where predators take some"></canvas>
           <dl data-nosnippet class="hud hud--tl" id="turtles-hud">
-            <div><dt>Lamp</dt><dd data-k="lamp">–</dd></div>
             <div><dt>Tags lit</dt><dd data-k="lit">0</dd></div>
             <div><dt>Tracked</dt><dd data-k="tracked">–</dd></div>
+            <div><dt>Taken by predators</dt><dd data-k="taken">0</dd></div>
           </dl>
           <p data-nosnippet class="tag-note">Illustration</p>
         </div>
@@ -142,9 +142,9 @@
           <p class="meta"><a class="pill" href="https://costa.eeb.ucsc.edu" target="_blank" rel="noopener">UCSC Costa Lab ↗</a><span class="meta__note">2026</span></p>
           <h2>Teeny Tiny Neon Turtles</h2>
           <p>
-            We put UV-reflective tags on sea turtle hatchlings, then fly a drone over the beach at night
-            with a large ultraviolet light. Hundreds of tags light up at once, and we track each one to
-            understand how hatchlings behave on their way to the water.
+            We put UV-reflective tags on sea turtle hatchlings and follow them out to sea at night with a
+            drone carrying a large ultraviolet light. Every tag lights up, so we can track each hatchling
+            through its first swim: how it swims, where it goes, and which ones predators take.
           </p>
         </div>
       </section>
@@ -261,8 +261,8 @@
           <p>
             As technical lead for UCSC’s NASA Student Launch Rocket Team I owned the airbrakes: fins that open after motor
             burnout and add just enough drag to top out at a chosen altitude. IMUs, barometers and GPS feed a
-            Kalman filter that estimates the rocket's state and predicts its apogee, and a PID loop sets
-            the fins.
+            Kalman filter that estimates the rocket's state and predicts its apogee, and model predictive
+            control (MPC) sets the fins.
           </p>
           <p class="fine">
             I sized the brakes with a drag simulation and tested the flight software against a
