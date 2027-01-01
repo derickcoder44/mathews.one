@@ -10,6 +10,7 @@ const ROWS = 11;
 const ROW_GAP = FIELD.d / ROWS;
 const rowZ = (r) => (r - (ROWS - 1) / 2) * ROW_GAP;
 const SICK = 3; // sick patches the scout tags by hand
+const FLIGHTS = 3; // the same survey is flown again and again through the day
 const FOUND = 7; // sick patches nobody tags: the trained model finds these
 const ALT = 1.75;
 const PASS_GAP = 1.0; // spacing between survey passes
@@ -267,6 +268,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
   scene.add(sight);
   const bctx = bandsEl?.getContext('2d');
   let views = 0;
+  let flight = 1;
   let focus = null; // the clicked plant the inset is showing
 
   const hud = createHud(hudEl);
@@ -338,6 +340,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
     clock = 0;
     stop = 0;
     clicks = labels = images = views = 0;
+    flight = 1;
     focus = null;
     const va = viewGeo.attributes.position;
     for (let i = 0; i < va.count; i++) va.setXYZ(i, 0, -5, 0);
@@ -395,8 +398,15 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
       spin(dt, 0.7);
       const target = stop === -1 ? passes[0] : stop < passes.length ? passes[stop] : home;
       const before = dpos.clone();
-      if (toward(dpos, target, stop >= passes.length ? 2.6 : 1.9, step)) {
-        if (stop >= passes.length) {
+      // Flown quickly: what matters is how often, not the single flight.
+      if (toward(dpos, target, stop >= passes.length ? 6 : 5, step)) {
+        if (stop >= passes.length && flight < FLIGHTS) {
+          // Back at the base: take off again for the next flight of the day.
+          flight++;
+          stop = -2;
+          trailN = 0;
+          trailGeo.setDrawRange(0, 0);
+        } else if (stop >= passes.length) {
           phase = 'detect';
           clock = 0;
         }
@@ -448,7 +458,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
           sp.needsUpdate = true;
           sight.visible = true;
         }
-        if (shutter > 0.38) {
+        if (shutter > 0.15) {
           shutter = 0;
           flash = 1;
           images++;
@@ -469,7 +479,8 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
             const dx = mk.g.position.x - dpos.x;
             const dz = mk.g.position.z - dpos.z;
             if (!inView(dpos, mk.g.position.x, mk.g.position.z)) continue;
-            if (mk.views >= VIEWS) continue;
+            views++;
+            if (mk.views >= VIEWS) continue; // enough rays drawn; later photos are only counted
             const n = (mk.id * VIEWS + mk.views) * 2;
             va.setXYZ(n, ppos.x, ppos.y, ppos.z);
             va.setXYZ(n + 1, mk.g.position.x, mk.g.position.y + 0.14, mk.g.position.z);
@@ -478,7 +489,6 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
             shotDots.setMatrixAt(shotDots.count++, m4);
             shotDots.instanceMatrix.needsUpdate = true;
             mk.views++;
-            views++;
             if (mk.views === 3) {
               mk.labeled = true;
               mk.label.visible = true;
@@ -512,7 +522,7 @@ export function initBirdseye(canvas, { hudEl, bandsEl }) {
       mk.label.scale.setScalar(1 + 1.2 * (1 - mk.pop));
     }
     hud({
-      phase: phase === 'scout' ? '1 · Tag' : phase === 'survey' ? '2 · Photograph' : '3 · Detect',
+      phase: phase === 'scout' ? '1 · Tag' : phase === 'survey' ? `2 · Flight ${flight} of ${FLIGHTS} today` : '3 · Detect',
       clicks: String(clicks),
       labels: String(views),
       model: phase === 'detect' ? `${found} more` : '–',
